@@ -11,11 +11,14 @@ import sys
 
 import bmesh
 import bpy
+import numpy as np
 from mathutils import Matrix, Vector
 
 SIZE, CAM_SIZE, PROBE = (1280, 960), (960, 720), (64, 48)
 MAX_TEXTURE = 2048
-CUT = 0.8  # 공간은 이 높이에서 천장을 잘라 낸다
+CUT = 0.8  # 천장을 못 찾은 공간은 전체 높이의 80%에서 자른다
+CUT_ROOM = 0.85  # 찾았으면 바닥에서 천장까지의 85%
+ROOM = (1.9, 6)  # 바닥에서 천장까지로 볼 수 있는 높이(m)
 DARK = 0.05
 OUTLIER = 20  # 빼면 전체 크기가 이만큼 줄어드는 물체는 하늘 구나 외딴 물체로 본다
 SAME = 0.2
@@ -105,6 +108,40 @@ def without_outliers(parts):
         if (hi - lo).length > OUTLIER * max((b - a).length, 0.01):
             return order[k:]
     return parts
+
+
+def ceiling_cut(parts, lo, hi):
+    """방 안이 보이게 자를 높이. 가장 넓은 바닥과 그 위의 천장을 찾고, 못 찾으면 전체 높이의 80%."""
+    step = 0.05
+    levels = np.zeros(int((hi.z - lo.z) / step) + 2)
+    floor_plan = (hi.x - lo.x) * (hi.y - lo.y)
+    triangles = {}
+    for p in parts:
+        size = p.hi - p.lo
+        if size.x * size.y < 0.002 * floor_plan:  # 가구와 소품은 건너뛴다
+            continue
+        if p.mesh.name not in triangles:
+            points = np.empty(len(p.mesh.vertices) * 3, np.float32)
+            p.mesh.vertices.foreach_get("co", points)
+            corners = np.empty(len(p.mesh.loop_triangles) * 3, np.int32)
+            p.mesh.loop_triangles.foreach_get("vertices", corners)
+            triangles[p.mesh.name] = points.reshape(-1, 3), corners.reshape(-1, 3)
+        points, corners = triangles[p.mesh.name]
+        m = np.array(p.matrix)
+        t = (points @ m[:3, :3].T + m[:3, 3])[corners]
+        normal = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]) / 2
+        area = np.linalg.norm(normal, axis=1)
+        flat = np.abs(normal[:, 2]) > 0.95 * np.maximum(area, 1e-12)
+        at = ((t[flat, :, 2].mean(axis=1) - lo.z) / step).astype(int)
+        np.add.at(levels, np.clip(at, 0, len(levels) - 1), area[flat])
+    wide = levels + np.append(levels[1:], 0)  # 칸 경계에 걸친 면도 한 높이로 센다
+    near, far = round(ROOM[0] / step), round(ROOM[1] / step)
+    best = max(range(len(wide)), key=lambda i: min(wide[i], wide[i + near:i + far].max(initial=0)))
+    above = wide[best + near:best + far]
+    if wide[best] < 0.1 * floor_plan or above.max(initial=0) < 0.15 * wide[best]:
+        return lo.z + CUT * (hi.z - lo.z)
+    ceiling = best + near + int(np.argmax(above >= 0.15 * wide[best]))
+    return min(lo.z + (best + CUT_ROOM * (ceiling - best)) * step, hi.z)
 
 
 # ---------- 사진 ----------
@@ -278,7 +315,7 @@ def main():
     reuse = bool(saved) and (args.only_before or fits(saved, lo, hi))
     cut = None
     if args.kind == "공간":
-        cut = saved["cut_z"] if reuse and saved["cut_z"] is not None else lo.z + CUT * (hi.z - lo.z)
+        cut = saved["cut_z"] if reuse and saved["cut_z"] is not None else ceiling_cut(core, lo, hi)
 
     images = []
     view = overview_scene(core, cut)

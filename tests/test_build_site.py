@@ -188,6 +188,12 @@ def test_check_public_finds(tmp_path, name, body, word):
     assert any(word in p for p in check_public(tmp_path, ["26000-작성자"]))
 
 
+def test_common_word_as_author_name(tmp_path):
+    """작성자 이름이 'main'이나 'kim' 같은 흔한 글자여도 화면 파일 때문에 멈추지 않는다."""
+    (tmp_path / "index.html").write_text("<main>kim</main>", encoding="utf-8")
+    assert check_public(tmp_path, ["main", "kim"]) == []
+
+
 def test_check_public_allows_normal(tmp_path):
     (tmp_path / "data.json").write_text('{"path": "blender/a.blend", "url": "https://github.com/x/y"}', encoding="utf-8")
     (tmp_path / "vendor").mkdir()

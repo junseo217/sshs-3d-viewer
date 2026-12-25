@@ -37,11 +37,18 @@ function variantView(item, v) {
   };
 }
 
+/** 사진에서 자른 높이와 같은 위치에서 시작한다. */
+function startCut(camera) {
+  if (camera?.cut_z == null) return 100;
+  const [lo, hi] = camera.bounds.map(p => p[2]);
+  return Math.round((camera.cut_z - lo) / (hi - lo) * 100);
+}
+
 function stage(v) {
   const box = h("div.stage", { "data-key": v.key });
   const image = h("img", { alt: "모델 사진" });
   const note = h("p.note", { role: "status", hidden: true });
-  const cut = h("input", { type: "range", min: 5, max: 100, value: v.kind === "공간" ? 80 : 100 });
+  const cut = h("input", { type: "range", min: 5, max: 100, value: startCut(v.camera) });
   const cutRow = h("label", { hidden: !v.glb }, "천장 자르기", cut);
   const views = [...(v.glb ? ["3d"] : []), ...v.images];
   const buttons = views.map(name => h("button", { "aria-pressed": "false", onclick: () => pick(name) }, name === "3d" ? "3D" : NAMES[name]));

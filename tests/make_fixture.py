@@ -37,7 +37,7 @@ def box(name, size, at, mat, collection=None):
     return o
 
 
-def room(light=False, dome=False, scale=1.0):
+def room(light=False, dome=False, tower=False, scale=1.0):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     path = os.path.join(out, "textures", "tile.png")
     img = bpy.data.images.new("tile", 3000, 8)
@@ -71,6 +71,8 @@ def room(light=False, dome=False, scale=1.0):
         bpy.context.scene.collection.objects.link(lamp)
     if dome:
         bpy.ops.mesh.primitive_uv_sphere_add(radius=500, segments=16, ring_count=8)
+    if tower:  # 옆에 솟은 계단실: 전체 높이의 80%는 천장보다 높다
+        box("계단실", (0.8, 0.8, 7), (2.6, 0, 3.5), white)
     if scale != 1:
         for o in bpy.context.scene.objects:
             if not o.parent:
@@ -85,5 +87,6 @@ def save(name):
 room(); save("room.blend")
 room(light=True); save("lit.blend")
 room(dome=True); save("dome.blend")
+room(tower=True); save("tower.blend")
 room(scale=3); save("big.blend")
 bpy.ops.wm.read_factory_settings(use_empty=True); save("empty.blend")

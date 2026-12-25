@@ -1,0 +1,159 @@
+# blend가 올라오면 사진과 웹용 3D로 바꿔 현황판에 올린다.
+# 스크립트와 화면: https://github.com/junseo217/sshs-3d-viewer
+#
+# 저장소 변수 VIEWER_PUBLISH 가 true 일 때만 공개한다. 아니면 수동 실행만 되고,
+# 결과는 이 실행의 결과물(비공개)로만 남는다.
+name: 현황판
+
+on:
+  push:
+    paths: ["**.blend", "textures/**", "진행상황.yml"]
+  schedule:
+    - cron: "0 19 * * *" # 한국 시간 새벽 4시
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 모두 다시 변환
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: viewer
+
+env:
+  VIEWER: junseo217/sshs-3d-viewer
+  BLENDER: blender-5.3.1-linux-x64
+  BLENDER_SHA256: 32949925325bb85ee4273ea4c05841aa7abad81c5549c1543409f6824bc182fe
+  PYTHONUTF8: "1"
+
+jobs:
+  # 남이 만든 blend를 여는 작업. 공개 저장소의 키를 주지 않는다.
+  convert:
+    name: 찾기와 변환
+    if: vars.VIEWER_PUBLISH == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - &source
+        name: 원본 (모든 브랜치, 파일 내용은 필요할 때만)
+        uses: actions/checkout@v7
+        with:
+          path: source
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: .github
+      - &viewer
+        name: 스크립트와 화면
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.VIEWER }}
+          path: viewer
+          persist-credentials: false
+      - &python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - &site
+        name: 지금 공개된 결과
+        run: |
+          pip install --quiet --disable-pip-version-check -r viewer/requirements.txt
+          if git ls-remote --exit-code --heads "https://github.com/$VIEWER.git" site; then
+            git clone --quiet --depth 1 --branch site "https://github.com/$VIEWER.git" site
+          fi
+          mkdir -p site/assets
+      - name: 바뀐 모델 찾기
+        id: plan
+        working-directory: viewer
+        env:
+          FORCE: ${{ inputs.force && '--force' || '' }}
+        run: |
+          python -m pipeline.run_convert plan --repo ../source --assets ../site/assets $FORCE | tee plan.txt
+          grep '^count=' plan.txt >> "$GITHUB_OUTPUT"
+      - name: Blender 캐시
+        if: steps.plan.outputs.count != '0'
+        id: cache
+        uses: actions/cache@v6
+        with:
+          path: blender
+          key: ${{ env.BLENDER }}
+      - name: Blender 받기
+        if: steps.plan.outputs.count != '0' && steps.cache.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL --retry 3 -o blender.tar.xz "https://download.blender.org/release/Blender5.3/$BLENDER.tar.xz"
+          echo "$BLENDER_SHA256  blender.tar.xz" | sha256sum -c -
+          mkdir blender && tar -xf blender.tar.xz -C blender --strip-components 1 && rm blender.tar.xz
+      - name: 변환
+        if: steps.plan.outputs.count != '0'
+        env:
+          FORCE: ${{ inputs.force && '--force' || '' }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libegl1 libgl1 libxkbcommon0 libxi6 libxxf86vm1 libxfixes3 libxrender1 libsm6 > /dev/null
+          cd viewer
+          python -m pipeline.run_convert run --repo ../source --assets ../site/assets --out ../new --blender "$GITHUB_WORKSPACE/blender/blender" $FORCE
+      - name: 새 결과 넘기기
+        if: steps.plan.outputs.count != '0'
+        uses: actions/upload-artifact@v7
+        with:
+          name: new-assets
+          path: new
+          retention-days: 1
+
+  publish:
+    name: 올리기
+    needs: convert
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - *source
+      - *viewer
+      - *python
+      - *site
+      - name: 새 결과 받기
+        uses: actions/download-artifact@v8
+        with:
+          pattern: new-assets
+          path: new
+          merge-multiple: true
+      - name: 사이트 만들기와 공개 금지 검사
+        run: |
+          mkdir -p new
+          for dir in new/*/; do
+            [ -d "$dir" ] || continue
+            rm -rf "site/assets/$(basename "$dir")"
+            mv "$dir" site/assets/
+          done
+          cd viewer
+          python -m pipeline.build_site --repo ../source --assets ../site/assets --web web --out ../_site
+      - name: 비공개 검토용으로 남기기
+        if: vars.VIEWER_PUBLISH != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: 검토용-사이트
+          path: _site
+          include-hidden-files: true
+          retention-days: 7
+      - name: 공개 저장소로 올리기
+        if: vars.VIEWER_PUBLISH == 'true'
+        env:
+          DEPLOY_KEY: ${{ secrets.VIEWER_DEPLOY_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          (umask 077; printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/viewer)
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > ~/.ssh/viewer_hosts
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/viewer -o IdentitiesOnly=yes -o UserKnownHostsFile=$HOME/.ssh/viewer_hosts"
+          cd _site
+          git init -q -b site
+          git add -A
+          git -c user.name="sshs-3d-viewer" -c user.email="actions@users.noreply.github.com" commit -qm "현황판 갱신"
+          git push -q --force "git@github.com:$VIEWER.git" site
+          rm -f ~/.ssh/viewer
+      - name: 변환 실패 알리기
+        run: |
+          if [ -s new/failed.txt ]; then
+            while read -r model; do echo "::error::변환하지 못했습니다: $model"; done < new/failed.txt
+            exit 1
+          fi

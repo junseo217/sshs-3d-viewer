@@ -18,6 +18,7 @@ from pathlib import Path, PurePosixPath
 
 from .scan import blob_at, git, hidden_entries, load_registry, nfc, scan
 
+VERSION = 1  # 사진이나 glb를 만드는 방식이 바뀌면 올린다. 모든 모델을 다시 변환한다
 TIMEOUT = 600
 MAX_ATTEMPTS = 2
 MAX_GLB = 90_000_000
@@ -77,6 +78,8 @@ def _reason(repo, job: Job, meta: dict | None, force: bool) -> str | None:
         return "새 파일"
     if meta.get("error"):
         return "다시 시도" if meta["attempts"] < MAX_ATTEMPTS else None
+    if meta.get("version") != VERSION:
+        return "변환 방식 바뀜"
     if job.images_only:
         return None
     if meta["kind"] != job.kind:
@@ -200,7 +203,7 @@ def run(jobs: list[Job], repo: Path, assets: Path, out: Path, blender, timeout: 
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as work:
             try:
                 meta = _convert(job, repo, prev, made, Path(work), blender, timeout)
-                meta |= {"error": None, "attempts": 0}
+                meta |= {"error": None, "attempts": 0, "version": VERSION}
             except (Failed, subprocess.CalledProcessError, OSError, ValueError) as e:
                 if not isinstance(e, Failed):
                     print(f"오류: {e!r}", flush=True)

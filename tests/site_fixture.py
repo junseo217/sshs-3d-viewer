@@ -50,7 +50,7 @@ DATA = {
                 item("예지관/2F/자습실", "예정", [])]}]},
         {"name": "의행관", "floors": [{"name": "3F", "items": [item("의행관/3F/3층", "진행중", [variant(6, "메타버스/blender/의행관 3층.blend", branch="metaverse", merged=False)])]}]},
         {"name": "우암관", "floors": []}],
-    "objects": [item("객체/깨진 의자", "완료", [variant(7, "blender/예지관/객체/깨진 의자.blend", kind="객체")])],
+    "objects": [item("객체/깨진 의자", "완료", [variant(7, "blender/예지관/객체/깨진 의자.blend", kind="객체", camera={**json.loads((HERE / "fixtures/room_camera.json").read_text()), "cut_z": None})])],
     "unsorted": [item("파일/blender/<b>이름.blend", None, [variant(8, "blender/<b>이름.blend", pending=True, images=[], glb=False, stats=None, camera=None, history=[])])],
     "events": [
         {"date": "2026-12-24", "subject": "3층 추가", "branch": "metaverse", "action": "추가", "name": "3층", "item_id": "의행관/3F/3층", "image": f"assets/{key(6)}/top.webp", "prev_image": None},

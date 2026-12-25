@@ -1,9 +1,10 @@
+import json
 from urllib.parse import quote, unquote
 
 import pytest
 from playwright.sync_api import expect
 
-from site_fixture import key, site_url  # noqa: F401
+from site_fixture import DATA, key, site_url  # noqa: F401
 
 ROOM = "예지관/2F/지구과학 강의실1"
 
@@ -51,6 +52,13 @@ def test_cut_slider(page, site_url):
 def test_object_starts_uncut(page, site_url):
     open_model(page, site_url, "객체/깨진 의자")
     expect(page.get_by_label("천장 자르기")).to_have_value("100")
+
+
+def test_cut_starts_like_photo(page, site_url):
+    """사진과 같은 높이에서 잘린 채로 열린다."""
+    page.route("**/data.json*", lambda r: r.fulfill(json=json.loads(json.dumps(DATA).replace('"cut_z": 2.379999999701977', '"cut_z": 1.45'))))
+    open_model(page, site_url, ROOM)
+    expect(page.get_by_label("천장 자르기")).to_have_value("50")
 
 
 def test_fallback_404(page, site_url):

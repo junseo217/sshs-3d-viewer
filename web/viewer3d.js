@@ -57,7 +57,7 @@ export async function openViewer(canvas, url, saved, ratio = 1) {
     scene.background = new THREE.Color(0xf2f2f2);
     const light = new THREE.PMREMGenerator(renderer);
     scene.environment = light.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = 0.75;
+    scene.environmentIntensity = 0.65;
     light.dispose();
     scene.add(model);
 
@@ -65,8 +65,16 @@ export async function openViewer(canvas, url, saved, ratio = 1) {
     const size = box.getSize(new THREE.Vector3()).length();
     const camera = new THREE.PerspectiveCamera(30, 4 / 3, size / 2000, size * 40);
     controls = new OrbitControls(camera, canvas);
-    box.getCenter(controls.target);
-    camera.position.copy(saved ? toWeb(saved.location) : controls.target.clone().add(new THREE.Vector3(-0.5, 0.5, 0.85).multiplyScalar(size * 1.6)));
+    const middle = box.getCenter(new THREE.Vector3());
+    if (saved) { // 사진과 같은 자리에서 같은 방향을 본다
+      const [x, y, z] = saved.rotation;
+      const ahead = toWeb(new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(x, y, z, "ZYX")).toArray());
+      camera.position.copy(toWeb(saved.location));
+      controls.target.copy(camera.position).addScaledVector(ahead, middle.sub(camera.position).dot(ahead));
+    } else {
+      controls.target.copy(middle);
+      camera.position.copy(middle).add(new THREE.Vector3(-0.5, 0.5, 0.85).multiplyScalar(size * 1.6));
+    }
     controls.maxDistance = size * 6;
     controls.zoomToCursor = true;
     const plane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);

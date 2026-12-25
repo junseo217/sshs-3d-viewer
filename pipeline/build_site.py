@@ -59,7 +59,8 @@ def check_public(out: Path, forbidden: list[str]) -> list[str]:
                 problems.append(f"{name}: 이메일 {EMAIL.search(text)[0]}")
             if LOCAL.search(text):
                 problems.append(f"{name}: PC 경로 {LOCAL.search(text)[0]}")
-        problems += [f"{name}: 커밋 작성자 {who}" for who in forbidden if who in text and not vendor]
+        if name == "data.json" or file.suffix == ".glb" or name.startswith("assets/"):  # 화면 파일은 우리가 쓴 것
+            problems += [f"{name}: 커밋 작성자 {who}" for who in forbidden if who in text]
     return problems
 
 

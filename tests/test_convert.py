@@ -64,6 +64,7 @@ def results(tmp_path_factory):
         "dome": (src / "dome.blend", "--kind", "공간", "--images-only"),
         "empty": (src / "empty.blend", "--kind", "공간"),
         "missing": (root / "alone/room.blend", "--kind", "공간", "--images-only"),
+        "tower": (src / "tower.blend", "--kind", "공간", "--images-only"),
         "object": (src / "room.blend", "--kind", "객체", "--images-only"),
     }
     with ThreadPoolExecutor(5) as pool:
@@ -92,6 +93,11 @@ def test_room_outputs(results):
 def test_ceiling_removed(results):
     results.meta("room")
     assert reds(results.root / "room/top.webp") > 200
+
+
+def test_ceiling_found_next_to_tower(results):
+    meta = results.meta("tower")
+    assert 1.8 < meta["camera"]["cut_z"] < 2.9 and reds(results.root / "tower/top.webp") > 100
 
 
 def test_triangles_kept(results):

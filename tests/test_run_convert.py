@@ -110,6 +110,14 @@ def test_plan_kind_changed(bench):
     assert [j.kind for j in bench.plan()] == ["객체"]
 
 
+def test_plan_converter_changed(bench, monkeypatch):
+    bench.repo.commit("첫", {"a.blend": blend(1)})
+    bench.repo.commit("둘", {"a.blend": blend(2)})
+    bench.run()
+    monkeypatch.setattr("pipeline.run_convert.VERSION", 999)
+    assert len(bench.plan()) == 2
+
+
 def test_plan_retry_limit(bench):
     bench.repo.commit("첫", {"a.blend": blend(1, say="펑")})
     assert bench.run() == ["a.blend"] and len(bench.plan()) == 1
