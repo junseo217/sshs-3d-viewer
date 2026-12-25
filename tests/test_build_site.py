@@ -76,9 +76,12 @@ def test_variant_fields(site):
     v = data["unsorted"][0]["variants"][0]
     assert (v["key"], v["path"], v["branch"], v["merged"], v["size_mb"]) == (new, "b/a.blend", "main", True, 1.5)
     assert v["images"] == ["top"] and v["glb"] is True and v["missing_textures"] == ["나무.png"] and v["rev"]
-    assert [(h["key"], h["subject"], h["before"]) for h in v["history"]] == [(new, "새 커밋", True), (old, "옛 커밋", False)]
+    rev = "?v=2026-01-01T00:00:00Z"
+    assert [(h["subject"], h["image"], h["prev_image"]) for h in v["history"]] == [
+        ("새 커밋", f"assets/{new}/top.webp{rev}", f"assets/{new}/before.webp{rev}"), ("옛 커밋", f"assets/{old}/top.webp{rev}", None)]
     e = data["events"][0]
-    assert (e["action"], e["name"], e["item_id"], e["key"], e["prev_key"], e["before"]) == ("수정", "a", "파일/b/a.blend", new, old, True)
+    assert (e["action"], e["name"], e["item_id"], e["image"], e["prev_image"]) == (
+        "수정", "a", "파일/b/a.blend", f"assets/{new}/top.webp{rev}", f"assets/{new}/before.webp{rev}")
 
 
 def test_variants_main_first(site):

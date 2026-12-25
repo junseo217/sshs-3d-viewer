@@ -87,16 +87,22 @@ class Builder:
     def meta(self, blob):
         return read_meta(self.assets, blob) if blob else None
 
-    def pictured(self, blob):
+    def picture(self, blob) -> str | None:
         meta = self.meta(blob)
-        return blob if meta and meta["images"] else None
+        return f"assets/{blob}/{meta['images'][0]}.webp?v={meta['converted_at']}" if meta and meta["images"] else None
+
+    def pair(self, blob, prev) -> dict:
+        """나란히 볼 두 그림. 크기가 달라졌으면 새 카메라로 다시 찍은 이전 그림을 쓴다."""
+        meta = self.meta(blob)
+        before = f"assets/{blob}/before.webp?v={meta['converted_at']}" if meta and meta["before"] else self.picture(prev)
+        return {"image": self.picture(blob), "prev_image": before}
 
     def variant(self, entry: Entry) -> dict:
         head = entry.versions[0].blob
         meta = self.meta(head)
         key = head
         if meta and meta["error"] and not meta["images"]:
-            key = next((v.blob for v in entry.versions[1:] if self.pictured(v.blob)), head)
+            key = next((v.blob for v in entry.versions[1:] if self.picture(v.blob)), head)
         view = self.meta(key) or {}
         self.shown.add(key)
         branch = self.clean(entry.branch)
@@ -104,12 +110,11 @@ class Builder:
             "branch": branch, "merged": entry.merged, "uploadable": branch == entry.branch, "path": entry.path,
             "size_mb": meta and meta["size_mb"], "key": key, "rev": view.get("converted_at"),
             "images": view.get("images", []), "glb": view.get("glb", False), "glb_note": view.get("glb_note"),
-            "kind": view.get("kind"), "stats": view.get("stats"),
+            "kind": view.get("kind"), "camera": view.get("camera"), "stats": view.get("stats"),
             "missing_textures": [d["ref"].rsplit("/", 1)[-1].removeprefix("abs:") for d in view.get("deps", []) if not d["sha"]],
             "error": meta and meta["error"], "pending": meta is None, "from_previous": key != head,
-            "history": [{"date": v.date, "subject": self.clean(v.subject), "key": v.blob,
-                         "images": (self.meta(v.blob) or {}).get("images", []),
-                         "before": (self.meta(v.blob) or {}).get("before", False)} for v in entry.versions],
+            "history": [{"date": v.date, "subject": self.clean(v.subject), **self.pair(v.blob, older and older.blob)}
+                        for v, older in zip(entry.versions, [*entry.versions[1:], None])],
         }
 
     def item(self, id, name, status, entries, missing=False) -> dict:
@@ -122,11 +127,9 @@ class Builder:
 
     def event(self, e: Event) -> dict:
         item = self.owner.get(e.blob or "")
-        meta = self.meta(e.blob) or {}
         return {"date": e.date, "subject": self.clean(e.subject), "branch": self.clean(e.branch), "action": e.action,
                 "name": item["name"] if item else PurePosixPath(e.path).stem, "item_id": item and item["id"],
-                "key": self.pictured(e.blob) if item else None, "prev_key": self.pictured(e.prev_blob) if item else None,
-                "before": meta.get("before", False)}
+                **(self.pair(e.blob, e.prev_blob) if item else {"image": None, "prev_image": None})}
 
     def data(self) -> dict:
         by_path: dict[str, list[Entry]] = {}
