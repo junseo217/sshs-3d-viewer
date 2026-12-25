@@ -1,0 +1,8 @@
+.work/
+__pycache__/
+.pytest_cache/
+*.blend
+*.blend1
+/_site/
+# 내부 설계 문서는 공개 저장소에 올리지 않는다
+docs/superpowers/
