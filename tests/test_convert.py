@@ -56,7 +56,9 @@ def results(tmp_path_factory):
     (root / "alone").mkdir()
     shutil.copy(root / "src/room.blend", root / "alone/room.blend")
     src = root / "src"
+    (root / "alone/broken.blend").write_bytes((src / "room.blend").read_bytes()[:2000])
     jobs = {
+        "broken": (root / "alone/broken.blend", "--kind", "공간"),
         "room": (src / "room.blend", "--kind", "공간"),
         "lit": (src / "lit.blend", "--kind", "공간", "--images-only"),
         "dome": (src / "dome.blend", "--kind", "공간", "--images-only"),
@@ -131,6 +133,12 @@ def test_sky_dome_ignored(results):
 def test_empty_scene(results):
     run = results.runs["empty"]
     assert run.returncode == 1 and "표시할 메시가 없습니다" in run.stdout + run.stderr
+
+
+def test_broken_file_is_not_default_cube(results):
+    run = results.runs["broken"]
+    assert run.returncode == 1 and "Failed to read blend file" in run.stdout + run.stderr
+    assert not (results.root / "broken/top.webp").exists()
 
 
 def test_missing_texture(results):

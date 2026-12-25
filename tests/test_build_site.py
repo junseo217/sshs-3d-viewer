@@ -1,0 +1,193 @@
+import json
+import struct
+from pathlib import Path
+
+import pytest
+
+from pipeline.build_site import build, check_public
+
+DONE = {"kind": "공간", "converted_at": "2026-01-01T00:00:00Z", "attempts": 0, "error": None, "deps": [],
+        "stats": {"objects": 1, "triangles": 12, "size_m": [1, 1, 1]}, "camera": {}, "camera_reused": False,
+        "images": ["top"], "glb": True, "glb_note": None, "before": False, "size_mb": 1.5}
+
+
+def glb(js):
+    text = json.dumps(js, ensure_ascii=False).encode()
+    text += b" " * (-len(text) % 4)
+    return struct.pack("<4sII", b"glTF", 2, 20 + len(text)) + struct.pack("<I4s", len(text), b"JSON") + text
+
+
+class Site:
+    def __init__(self, repo, root):
+        self.repo, self.assets, self.web, self.out = repo, root / "assets", root / "web", root / "site"
+        self.assets.mkdir()
+        self.web.mkdir()
+        (self.web / "index.html").write_text("<!doctype html>", encoding="utf-8")
+
+    def asset(self, blob, **meta):
+        d = self.assets / blob
+        d.mkdir()
+        m = {**DONE, **meta}
+        (d / "meta.json").write_text(json.dumps(m), encoding="utf-8")
+        for name in m["images"]:
+            (d / f"{name}.webp").write_text("그림")
+        if m["glb"]:
+            (d / "model.glb").write_bytes(glb({"asset": {}}))
+        if m["before"]:
+            (d / "before.webp").write_text("전")
+
+    def build(self):
+        problems = build(self.repo.path, self.assets, self.web, self.out)
+        assert problems == []
+        return json.loads((self.out / "data.json").read_text(encoding="utf-8"))
+
+
+@pytest.fixture
+def site(git_repo, tmp_path):
+    return Site(git_repo, tmp_path)
+
+
+def test_counts_and_structure(site):
+    site.repo.commit("첫", {"a.blend": "1", "b.blend": "2", "c.blend": "3", "진행상황.yml": (
+        "예지관:\n  5F:\n  2F:\n    - {이름: 가, 상태: 완료, 파일: a.blend}\n    - {이름: 나, 상태: 예정}\n"
+        "우암관:\n객체:\n  - {이름: 다, 상태: 완료, 파일: b.blend, 숨김: true}\n")})
+    data = site.build()
+    assert (data["done"], data["total"]) == (1, 2)
+    assert [b["name"] for b in data["buildings"]] == ["예지관", "우암관"]
+    assert [(f["name"], [i["name"] for i in f["items"]]) for f in data["buildings"][0]["floors"]] == [("5F", []), ("2F", ["가", "나"])]
+    assert data["buildings"][0]["floors"][1]["items"][0]["id"] == "예지관/2F/가"
+    assert [i["id"] for i in data["unsorted"]] == ["파일/c.blend"] and data["registry_error"] is None
+
+
+def test_missing_file(site):
+    site.repo.commit("첫", {"진행상황.yml": "객체:\n  - {이름: 가, 상태: 진행중, 파일: 없음.blend}\n"})
+    item = site.build()["objects"][0]
+    assert item["missing"] is True and item["variants"] == []
+
+
+def test_variant_fields(site):
+    site.repo.commit("옛 커밋", {"b/a.blend": "1"})
+    old = site.repo.blob("b/a.blend")
+    site.repo.commit("새 커밋", {"b/a.blend": "2"})
+    new = site.repo.blob("b/a.blend")
+    site.asset(old, glb=False)
+    site.asset(new, before=True, deps=[{"ref": "//x/나무.png", "sha": None}, {"ref": "//y.png", "sha": "1" * 40}])
+    data = site.build()
+    v = data["unsorted"][0]["variants"][0]
+    assert (v["key"], v["path"], v["branch"], v["merged"], v["size_mb"]) == (new, "b/a.blend", "main", True, 1.5)
+    assert v["images"] == ["top"] and v["glb"] is True and v["missing_textures"] == ["나무.png"] and v["rev"]
+    assert [(h["key"], h["subject"], h["before"]) for h in v["history"]] == [(new, "새 커밋", True), (old, "옛 커밋", False)]
+    e = data["events"][0]
+    assert (e["action"], e["name"], e["item_id"], e["key"], e["prev_key"], e["before"]) == ("수정", "a", "파일/b/a.blend", new, old, True)
+
+
+def test_variants_main_first(site):
+    site.repo.commit("첫", {"a.blend": "1"})
+    site.repo.commit("가지", {"a.blend": "2"}, branch="a-feature", create=True)
+    item = site.build()["unsorted"][0]
+    assert [(v["branch"], v["merged"]) for v in item["variants"]] == [("main", True), ("a-feature", False)]
+
+
+def test_unconverted_has_no_images(site):
+    site.repo.commit("첫", {"a.blend": "1"})
+    v = site.build()["unsorted"][0]["variants"][0]
+    assert v["images"] == [] and v["glb"] is False and v["error"] is None and v["pending"] is True
+
+
+def test_failed_keeps_previous(site):
+    site.repo.commit("첫", {"a.blend": "1"})
+    old = site.repo.blob("a.blend")
+    site.asset(old, glb=False)
+    site.repo.commit("둘", {"a.blend": "2"})
+    site.asset(site.repo.blob("a.blend"), images=[], glb=False, error="표시할 메시가 없습니다.")
+    v = site.build()["unsorted"][0]["variants"][0]
+    assert v["error"] == "표시할 메시가 없습니다." and v["images"] == ["top"] and v["key"] == old and v["from_previous"] is True
+
+
+def test_hidden_gone(site):
+    site.repo.commit("첫", {"비밀/몰래.blend": "1", "a.blend": "2"})
+    hidden = [site.repo.blob("비밀/몰래.blend")]
+    site.repo.commit("표", {"비밀/몰래.blend": "3", "진행상황.yml": "객체:\n  - {이름: 비밀방, 상태: 완료, 파일: 비밀/몰래.blend, 숨김: true}\n"})
+    hidden.append(site.repo.blob("비밀/몰래.blend"))
+    for b in hidden:
+        site.asset(b)
+    site.asset(site.repo.blob("a.blend"))
+    site.build()
+    files = [p for p in site.out.rglob("*") if p.is_file()]
+    text = "".join(map(str, files)) + "".join(p.read_text(encoding="utf-8", errors="replace") for p in files)
+    assert not any(s in text for s in ["몰래", "비밀방", *hidden])
+
+
+def test_events_of_hidden_old_path_gone(site):
+    site.repo.commit("첫", {"옛이름/몰래.blend": "1"})
+    site.repo.commit("옮김", {"새/몰래.blend": "22222", "진행상황.yml": "객체:\n  - {이름: 비, 상태: 완료, 파일: 새/몰래.blend, 숨김: true}\n"}, delete=["옛이름/몰래.blend"])
+    assert site.build()["events"] == []
+
+
+def test_prune(site):
+    site.repo.commit("첫", {"a.blend": "1"})
+    site.asset(site.repo.blob("a.blend"))
+    site.asset("f" * 40)
+    site.build()
+    assert [d.name for d in (site.out / "assets").iterdir()] == [site.repo.blob("a.blend")]
+
+
+def test_folders(site):
+    site.repo.commit("첫", {"blender/예지관/강의실/a.blend": "1", "blender/예지관/b.blend": "2"})
+    site.repo.commit("가지", {"메타버스/blender/c.blend": "3"}, branch="feature", create=True)
+    assert site.build()["folders"] == [
+        {"building": "예지관", "kind": "기타", "path": "blender/예지관"},
+        {"building": "예지관", "kind": "강의실", "path": "blender/예지관/강의실"}]
+
+
+def test_author_removed_from_subject_and_branch(site):
+    site.repo.commit("첫", {"x.txt": "1"})
+    site.repo.commit("Merge pull request #1 from 26000-작성자/b", {"a.blend": "1"}, branch="26000-작성자-patch-1", create=True)
+    data = site.build()
+    v = data["unsorted"][0]["variants"][0]
+    assert data["events"][0]["subject"] == "Merge pull request #1 from (팀원)/b"
+    assert v["branch"] == "(팀원)-patch-1" and v["uploadable"] is False
+
+
+def test_hidden_model_moved_stays_hidden(site):
+    table = "객체:\n  - {이름: 비, 상태: 완료, 파일: 가/몰래.blend, 숨김: true}\n"
+    site.repo.commit("첫", {"가/몰래.blend": "1", "진행상황.yml": table})
+    site.repo.commit("옮김", {"나/새이름.blend": "1"}, delete=["가/몰래.blend"])
+    data = site.build()
+    assert data["unsorted"] == [] and data["events"] == []
+
+
+def test_hidden_kept_when_table_deleted(site):
+    site.repo.commit("첫", {"몰래.blend": "1", "진행상황.yml": "객체:\n  - {이름: 비, 상태: 완료, 파일: 몰래.blend, 숨김: true}\n"})
+    site.repo.commit("표 삭제", delete=["진행상황.yml"])
+    data = site.build()
+    assert data["unsorted"] == [] and "진행상황.yml" in data["registry_error"]
+
+
+def test_leak_stops_build(site):
+    site.repo.commit("첫", {"26000-작성자.blend": "1"})
+    problems = build(site.repo.path, site.assets, site.web, site.out)
+    assert any("26000-작성자" in p for p in problems)
+
+
+@pytest.mark.parametrize("name,body,word", [
+    ("data.json", b'{"x": "someone@school.kr"}', "이메일"),
+    ("data.json", r'{"x": "C:\\Users\\kim"}'.encode(), "PC 경로"),
+    ("a.html", b"/home/runner/x", "PC 경로"),
+    ("a.blend", b"x", "허용하지 않는 파일"),
+    ("사진.jpg", b"x", "허용하지 않는 파일"),
+    ("t.webp", b"RIFF....WEBP File /home/runner/work/a.blend", "PC 경로"),
+    ("m.glb", glb({"images": [{"name": "C:\\Users\\kim\\a.png"}]}), "PC 경로"),
+    ("m.glb", glb({"nodes": [{"name": "26000-작성자"}]}), "26000-작성자"),
+])
+def test_check_public_finds(tmp_path, name, body, word):
+    (tmp_path / name).write_bytes(body)
+    assert any(word in p for p in check_public(tmp_path, ["26000-작성자"]))
+
+
+def test_check_public_allows_normal(tmp_path):
+    (tmp_path / "data.json").write_text('{"path": "blender/a.blend", "url": "https://github.com/x/y"}', encoding="utf-8")
+    (tmp_path / "vendor").mkdir()
+    (tmp_path / "vendor/lib.js").write_text("// contact: author@example.org", encoding="utf-8")
+    (tmp_path / ".nojekyll").write_text("")
+    assert check_public(tmp_path, ["26000-작성자"]) == []

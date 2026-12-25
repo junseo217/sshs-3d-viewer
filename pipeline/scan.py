@@ -186,6 +186,14 @@ def scan(repo: Path, default: str = "main") -> tuple[list[Entry], list[Event]]:
     return entries, events
 
 
+def hidden_entries(entries: list[Entry], items: list[Item]) -> list[Entry]:
+    """숨긴 모델. 파일을 옮기고 표를 안 고쳤어도 계속 숨긴다."""
+    files = {i.file for i in items if i.hidden and i.file}
+    here = {nfc(e.path) for e in entries}
+    lost = {_name(f) for f in files - here}
+    return [e for e in entries if _name(e.path) in lost or files & {nfc(e.path), *(nfc(v.path) for v in e.versions)}]
+
+
 def registry_text(repo, default="main") -> tuple[str, str | None]:
     """main의 표. 잘못됐으면 마지막으로 올바랐던 표와 오류 문장."""
     commits = git(repo, "log", "--format=%H", ref(default), "--", REGISTRY).decode().split()
@@ -193,7 +201,8 @@ def registry_text(repo, default="main") -> tuple[str, str | None]:
     for commit in commits:
         blob = blob_at(repo, commit, REGISTRY)
         if not blob:
-            break
+            error = error or f"{REGISTRY}이 지워져 마지막 표를 보여 줍니다."
+            continue
         text = git(repo, "cat-file", "blob", blob).decode("utf-8-sig", "replace")
         try:
             load(text)
