@@ -100,7 +100,7 @@ function list() {
   const dialog = uploadDialog();
   document.title = "서울과학고 3D 모델";
   app.replaceChildren(
-    data.registry_error ? h("p.alert", { role: "alert" }, `${data.registry_error} 고칠 때까지 마지막으로 올바랐던 표를 보여 줍니다.`) : "",
+    data.registry_error ? h("p.alert", { role: "alert" }, data.registry_error) : "",
     h("header.top", {},
       h("div", {}, h("h1", {}, "서울과학고 3D 모델"),
         h("p.total", { "data-total": true }, `완료 ${data.done} / 전체 ${data.total}`),

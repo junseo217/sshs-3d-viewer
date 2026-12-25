@@ -13,7 +13,7 @@ from pathlib import Path, PurePosixPath
 
 from .registry import buildings, load
 from .run_convert import read_meta
-from .scan import Entry, Event, git, hidden_entries, nfc, registry_text, scan
+from .scan import NO_TABLE, Entry, Event, git, hidden_entries, nfc, registry_text, scan
 
 EVENTS = 30
 WARN_MB = 800
@@ -72,7 +72,9 @@ class Builder:
         self.text, self.error = registry_text(repo)
         self.items = load(self.text)
         entries, events = scan(repo)
-        hidden = hidden_entries(entries, self.items)
+        hidden = hidden_entries(entries, self.items, self.error)
+        if self.error and self.error != NO_TABLE:
+            self.error += " 고칠 때까지 마지막으로 올바랐던 표를 쓰고, 그 표에 없는 모델은 숨깁니다."
         self.entries = [e for e in entries if e not in hidden]
         blobs = {v.blob for e in hidden for v in e.versions}
         paths = {nfc(p) for e in hidden for p in (e.path, *(v.path for v in e.versions))} | {i.file for i in self.items if i.hidden}

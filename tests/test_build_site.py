@@ -59,6 +59,17 @@ def test_counts_and_structure(site):
     assert [i["id"] for i in data["unsorted"]] == ["파일/c.blend"] and data["registry_error"] is None
 
 
+def test_broken_table_holds_unlisted(site):
+    table = "객체:\n  - {이름: 가, 상태: 완료, 파일: a.blend}\n"
+    site.repo.commit("첫", {"a.blend": "1", "진행상황.yml": table})
+    site.repo.commit("둘", {"비밀.blend": "2", "진행상황.yml": table + "  - {이름: 나, 상태: 완로, 파일: 비밀.blend, 숨김: true}\n"})
+    site.asset(site.repo.blob("비밀.blend"))
+    data = site.build()
+    assert data["unsorted"] == [] and [i["name"] for i in data["objects"]] == ["가"]
+    assert "비밀" not in json.dumps(data, ensure_ascii=False) and not (site.out / "assets" / site.repo.blob("비밀.blend")).exists()
+    assert "3번째 줄" in data["registry_error"] and "표에 없는 모델은 숨깁니다" in data["registry_error"]
+
+
 def test_missing_file(site):
     site.repo.commit("첫", {"진행상황.yml": "객체:\n  - {이름: 가, 상태: 진행중, 파일: 없음.blend}\n"})
     item = site.build()["objects"][0]

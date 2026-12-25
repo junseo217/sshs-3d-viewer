@@ -138,7 +138,7 @@ def ceiling_cut(parts, lo, hi):
     near, far = round(ROOM[0] / step), round(ROOM[1] / step)
     best = max(range(len(wide)), key=lambda i: min(wide[i], wide[i + near:i + far].max(initial=0)))
     above = wide[best + near:best + far]
-    if wide[best] < 0.1 * floor_plan or above.max(initial=0) < 0.15 * wide[best]:
+    if wide[best] < 0.03 * floor_plan or above.max(initial=0) < 0.15 * wide[best]:
         return lo.z + CUT * (hi.z - lo.z)
     ceiling = best + near + int(np.argmax(above >= 0.15 * wide[best]))
     return min(lo.z + (best + CUT_ROOM * (ceiling - best)) * step, hi.z)

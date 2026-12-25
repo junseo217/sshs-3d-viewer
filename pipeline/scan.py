@@ -60,6 +60,9 @@ def git(repo, *args, check=True) -> bytes:
     return subprocess.run(["git", "-c", "core.quotepath=false", *args], cwd=repo, check=check, capture_output=True).stdout
 
 
+NO_TABLE = f"원본 저장소에 {REGISTRY}이 없습니다."
+
+
 def ref(branch: str) -> str:
     return f"refs/remotes/origin/{branch}"
 
@@ -186,12 +189,20 @@ def scan(repo: Path, default: str = "main") -> tuple[list[Entry], list[Event]]:
     return entries, events
 
 
-def hidden_entries(entries: list[Entry], items: list[Item]) -> list[Entry]:
-    """숨긴 모델. 파일을 옮기고 표를 안 고쳤어도 계속 숨긴다."""
+def hidden_entries(entries: list[Entry], items: list[Item], error: str | None = None) -> list[Entry]:
+    """숨긴 모델. 파일을 옮기고 표를 안 고쳤어도 계속 숨긴다.
+
+    표가 망가졌으면 숨기려던 모델을 알 수 없으니, 마지막 표에 없는 모델도 모두 숨긴다.
+    """
+    if error and error != NO_TABLE:
+        listed = {i.file for i in items if not i.hidden}
+        unknown = [e for e in entries if nfc(e.path) not in listed]
+    else:
+        unknown = []
     files = {i.file for i in items if i.hidden and i.file}
     here = {nfc(e.path) for e in entries}
     lost = {_name(f) for f in files - here}
-    return [e for e in entries if _name(e.path) in lost or files & {nfc(e.path), *(nfc(v.path) for v in e.versions)}]
+    return [e for e in entries if e in unknown or _name(e.path) in lost or files & {nfc(e.path), *(nfc(v.path) for v in e.versions)}]
 
 
 def registry_text(repo, default="main") -> tuple[str, str | None]:
@@ -209,7 +220,7 @@ def registry_text(repo, default="main") -> tuple[str, str | None]:
             return text, error
         except RegistryError as e:
             error = error or f"{REGISTRY} {e.line}번째 줄: {e.message}"
-    return "", error or f"원본 저장소에 {REGISTRY}이 없습니다."
+    return "", error or NO_TABLE
 
 
 def load_registry(repo, default="main") -> tuple[list[Item], str | None]:

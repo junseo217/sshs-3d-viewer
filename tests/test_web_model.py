@@ -38,6 +38,19 @@ def test_glb_only_on_open(page, site_url):
     assert len(seen) == 1 and key(1) in seen[0]
 
 
+def test_near_plane_follows_camera(page, site_url):
+    """멀리서 볼 때 깊이가 뭉개지면 겹친 바닥 면이 줄무늬로 깜빡인다."""
+    page.goto(site_url)
+    far, inside = page.evaluate("""async () => {
+      const { nearPlane } = await import("./viewer3d.js");
+      const { Box3, Vector3 } = await import("three");
+      const box = new Box3(new Vector3(-35, 0, -20), new Vector3(35, 9, 20));
+      return [nearPlane(box, new Vector3(0, 0, 130)), nearPlane(box, new Vector3(0, 2, 0))];
+    }""")
+    assert 130 ** 2 / (far * 2 ** 24) < 0.001 and far < 110
+    assert 0 < inside < 0.1
+
+
 def test_cut_slider(page, site_url):
     open_model(page, site_url, ROOM)
     ready(page)

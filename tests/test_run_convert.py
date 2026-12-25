@@ -125,6 +125,26 @@ def test_plan_retry_limit(bench):
     assert bench.plan() == [] and len(bench.plan(force=True)) == 1
 
 
+def test_plan_retries_failed_when_converter_changed(bench, monkeypatch):
+    bench.repo.commit("첫", {"a.blend": blend(1, say="펑")})
+    bench.run(), bench.run()
+    assert bench.plan() == []
+    monkeypatch.setattr("pipeline.run_convert.VERSION", 999)
+    assert len(bench.plan()) == 1
+    bench.run()
+    assert bench.meta(bench.repo.blob("a.blend"))["attempts"] == 1
+    bench.run()
+    assert bench.plan() == []
+
+
+def test_plan_broken_table_holds_unlisted(bench):
+    """숨김을 적다가 표를 망가뜨려도, 표에 없는 새 모델을 공개하지 않는다."""
+    table = "객체:\n  - {이름: 가, 상태: 완료, 파일: a.blend}\n"
+    bench.repo.commit("첫", {"a.blend": blend(1), "진행상황.yml": table})
+    bench.repo.commit("둘", {"b.blend": blend(2), "진행상황.yml": table + "  - {이름: 나, 상태: 완로, 파일: b.blend, 숨김: true}\n"})
+    assert [j.path for j in bench.plan()] == ["a.blend"]
+
+
 def test_plan_hidden_skipped(bench):
     bench.repo.commit("첫", {"a.blend": blend(1), "진행상황.yml": "객체:\n  - {이름: 가, 상태: 완료, 파일: a.blend, 숨김: true}\n"})
     bench.repo.commit("둘", {"a.blend": blend(2)})

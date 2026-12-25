@@ -76,10 +76,10 @@ def _reason(repo, job: Job, meta: dict | None, force: bool) -> str | None:
         return "강제"
     if meta is None:
         return "새 파일"
-    if meta.get("error"):
-        return "다시 시도" if meta["attempts"] < MAX_ATTEMPTS else None
     if meta.get("version") != VERSION:
         return "변환 방식 바뀜"
+    if meta.get("error"):
+        return "다시 시도" if meta["attempts"] < MAX_ATTEMPTS else None
     if job.images_only:
         return None
     if meta["kind"] != job.kind:
@@ -93,9 +93,9 @@ def _reason(repo, job: Job, meta: dict | None, force: bool) -> str | None:
 
 def plan(repo: Path, assets: Path, force: bool = False) -> list[Job]:
     entries, _ = scan(repo)
-    items = load_registry(repo)[0]
+    items, error = load_registry(repo)
     table = {i.file: i for i in items if i.file}
-    hidden = hidden_entries(entries, items)
+    hidden = hidden_entries(entries, items, error)
     jobs: dict[str, Job] = {}
     for entry in entries:
         if entry in hidden:
@@ -215,8 +215,8 @@ def run(jobs: list[Job], repo: Path, assets: Path, out: Path, blender, timeout: 
                     shutil.copytree(assets / job.blob, made)
                     meta = old
                 made.mkdir(exist_ok=True)
-                tried = old["attempts"] if old and old.get("error") else 0
-                meta |= {"error": str(e) if isinstance(e, Failed) else UNKNOWN, "attempts": tried + 1}
+                tried = old["attempts"] if old and old.get("error") and old.get("version") == VERSION else 0
+                meta |= {"error": str(e) if isinstance(e, Failed) else UNKNOWN, "attempts": tried + 1, "version": VERSION}
         meta["converted_at"] = now
         _write(made, meta)
     (out / "failed.txt").write_text("".join(f"{p}\n" for p in failed), encoding="utf-8")

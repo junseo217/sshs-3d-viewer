@@ -65,6 +65,7 @@ def results(tmp_path_factory):
         "empty": (src / "empty.blend", "--kind", "공간"),
         "missing": (root / "alone/room.blend", "--kind", "공간", "--images-only"),
         "tower": (src / "tower.blend", "--kind", "공간", "--images-only"),
+        "wide": (src / "wide.blend", "--kind", "공간", "--images-only"),
         "object": (src / "room.blend", "--kind", "객체", "--images-only"),
     }
     with ThreadPoolExecutor(5) as pool:
@@ -98,6 +99,10 @@ def test_ceiling_removed(results):
 def test_ceiling_found_next_to_tower(results):
     meta = results.meta("tower")
     assert 1.8 < meta["camera"]["cut_z"] < 2.9 and reds(results.root / "tower/top.webp") > 100
+
+
+def test_ceiling_found_when_floor_is_small_part(results):
+    assert 1.8 < results.meta("wide")["camera"]["cut_z"] < 2.9
 
 
 def test_triangles_kept(results):

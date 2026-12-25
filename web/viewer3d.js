@@ -33,6 +33,11 @@ function gather(root) {
   return out;
 }
 
+/** 모델 바로 앞까지 시야를 당긴다. 가까운 한계가 너무 작으면 멀리 겹친 면이 줄무늬로 깜빡인다. */
+export function nearPlane(box, position) {
+  return Math.max(box.distanceToPoint(position) * 0.8, box.getSize(new THREE.Vector3()).length() / 2000);
+}
+
 /** 3D를 연다. ratio 1이면 자르지 않고, 0.8이면 높이의 80%까지만 보인다. */
 export async function openViewer(canvas, url, saved, ratio = 1) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -62,6 +67,7 @@ export async function openViewer(canvas, url, saved, ratio = 1) {
     scene.add(model);
 
     const box = saved ? new THREE.Box3().setFromPoints(saved.bounds.map(toWeb)) : new THREE.Box3().setFromObject(model);
+    const whole = new THREE.Box3().setFromObject(model);
     const size = box.getSize(new THREE.Vector3()).length();
     const camera = new THREE.PerspectiveCamera(30, 4 / 3, size / 2000, size * 40);
     controls = new OrbitControls(camera, canvas);
@@ -79,8 +85,14 @@ export async function openViewer(canvas, url, saved, ratio = 1) {
     controls.zoomToCursor = true;
     const plane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
 
+    const render = () => {
+      frame = 0;
+      camera.near = nearPlane(whole, camera.position);
+      camera.updateProjectionMatrix();
+      renderer.render(scene, camera);
+    };
     const draw = () => { // 움직일 때만 그려 배터리를 아낀다
-      if (!frame && !dead) frame = requestAnimationFrame(() => { frame = 0; renderer.render(scene, camera); });
+      if (!frame && !dead) frame = requestAnimationFrame(render);
     };
     const fit = () => {
       const { clientWidth: w, clientHeight: t } = canvas.parentElement;
@@ -103,7 +115,7 @@ export async function openViewer(canvas, url, saved, ratio = 1) {
     controls.update();
     fit();
     setCut(ratio);
-    renderer.render(scene, camera);
+    render();
     return { setCut, dispose };
   } catch (error) {
     dispose();
