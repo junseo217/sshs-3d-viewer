@@ -61,6 +61,8 @@ def fill_new(page, **more):
     box.get_by_label("blend 파일").set_input_files(more.get("file", BLEND))
     box.get_by_label("건물").select_option("예지관")
     box.get_by_label("종류").select_option(more.get("kind", "강의실"))
+    if more.get("kind") != "객체" and more.get("floor", True):
+        box.get_by_label("층").select_option("5F")
     box.get_by_label("팀 비밀번호").fill(more.get("password", PASSWORD))
     return box
 
@@ -100,12 +102,25 @@ def test_object_has_no_floor(page, server):
 
 def test_choices(page, server):
     box = fill_new(page)
-    options = lambda name: box.get_by_label(name).locator("option").all_inner_texts()
+    options = lambda name: box.get_by_label(name).locator("option:not([value=''])").all_inner_texts()
     assert options("종류") == ["강의실", "복도", "객체", "기타", "실험동"]
     assert options("층") == ["전체", "5F", "2F"]
     box.get_by_label("건물").select_option("우암관")
     assert options("층") == ["전체", "5F", "4F", "3F", "2F", "1F"]
     assert options("상태") == ["진행중", "완료"]
+
+
+def test_place_must_be_chosen(page, server):
+    """미리 골라져 있으면 엉뚱한 층에 올리기 쉽고, 웹에서는 옮길 수 없다."""
+    page.get_by_role("button", name="새 모델 올리기").click()
+    box = page.get_by_role("dialog")
+    for label in ("건물", "종류", "층"):
+        expect(box.get_by_label(label)).to_have_value("")
+    page.keyboard.press("Escape")
+    box = fill_new(page, floor=False)
+    go(box)
+    expect(box).to_be_visible()
+    assert server.sent == []
 
 
 def test_hidden_model(page, server):
@@ -154,6 +169,8 @@ def test_size_limit(page, server):
 def test_no_file(page, server):
     page.get_by_role("button", name="새 모델 올리기").click()
     box = page.get_by_role("dialog")
+    for label, value in (("건물", "예지관"), ("종류", "복도"), ("층", "2F")):
+        box.get_by_label(label).select_option(value)
     box.get_by_label("이름").fill("방")
     box.get_by_label("팀 비밀번호").fill(PASSWORD)
     go(box)

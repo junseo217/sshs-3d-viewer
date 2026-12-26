@@ -19,7 +19,7 @@ from pathlib import Path, PurePosixPath
 
 from .build_site import BOT, people
 from .registry import OBJECTS, STATUSES, RegistryError, add, buildings
-from .scan import REGISTRY, blob_at, branches, nfc, ref, registry_text
+from .scan import REGISTRY, blob_at, branches, load_registry, nfc, ref, registry_text
 
 INBOX = "upload-inbox"
 KEEP = 100  # 결과를 몇 개까지 남길지
@@ -179,11 +179,16 @@ def _store(repo, id: str, meta, blend: Path) -> dict:
         if not f.read(8).startswith(BLEND):
             raise Refused("blend 파일이 아닙니다.")
     blob = git(repo, "hash-object", "-w", "--no-filters", str(blend.resolve()))
-    result = {"ok": True, "blob": blob, "hidden": meta["mode"] == "new" and meta.get("hidden") is True}
+
+    def stored(path):
+        items, _ = load_registry(repo)
+        return {"ok": True, "blob": blob, "hidden": any(i.hidden and i.file == nfc(path) for i in items)}
+
     for attempt in range(5):
         git(repo, "fetch", "-q", "origin", "+refs/heads/*:refs/remotes/origin/*")
-        if _done(repo, id, branches(repo)):
-            return result
+        if done := _done(repo, id, branches(repo)):
+            changed = git(repo, "-c", "core.quotepath=false", "show", "--name-only", "--format=", done).splitlines()
+            return stored(next(p for p in changed if p != REGISTRY))
         if meta["mode"] == "new":
             path, table, subject = new_model(repo, meta)
             branch, files = "main", {path: blob, REGISTRY: git(repo, "hash-object", "-w", "--stdin", input=table.encode())}
@@ -191,11 +196,11 @@ def _store(repo, id: str, meta, blend: Path) -> dict:
             branch, path = replacement(repo, meta)
             files, subject = {path: blob}, f"{nfc(PurePosixPath(path).stem)} 새 버전 올림"
             if blob_at(repo, ref(branch), path) == blob:
-                return result
+                return stored(path)
         try:
             _commit(repo, branch, files, f"{subject}\n\nUpload-Id: {id}")
             print(f"받음: {path}", flush=True)
-            return result
+            return stored(path)
         except subprocess.CalledProcessError as e:  # 그 사이 누가 올렸으면 다시 가져와 이어 붙인다
             if e.cmd[1] != "push" or attempt == 4:
                 raise

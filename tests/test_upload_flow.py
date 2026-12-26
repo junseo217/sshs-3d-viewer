@@ -79,6 +79,8 @@ def test_upload_reaches_the_site(page, git_repo, tmp_path):
             page.get_by_role("button", name="새 모델 올리기").click()
             box = page.get_by_role("dialog")
             box.get_by_label("blend 파일").set_input_files(models / file)
+            box.get_by_label("건물").select_option("예지관")
+            box.get_by_label("종류").select_option("강의실")
             box.get_by_label("층").select_option("2F")
             box.get_by_label("이름").fill(name)
             if hidden:

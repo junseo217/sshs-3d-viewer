@@ -175,6 +175,17 @@ def test_planned_model_is_filled(world):
     assert (item.name, item.status, item.file) == ("자습실", "진행중", "blender/예지관/강의실/자습실.blend")
 
 
+def test_already_hidden_in_table(world):
+    """표에 숨김으로 적어 둔 모델은 양식에서 안 골라도 숨김이다. 화면이 끝없이 기다리지 않게 알려 준다."""
+    table = TABLE.replace("상태: 예정", "상태: 예정\n      숨김: true").replace("blender/예지관/복도/복도.blend", "blender/예지관/복도/복도.blend\n      숨김: true")
+    world.origin.commit("숨김", {"진행상황.yml": table})
+    world.sh(world.origin.path, "push", "-q", str(world.bare), "main")
+    world.hub.upload("a1", {**NEW, "name": "자습실"}, DATA)
+    world.hub.upload("a2", {"mode": "replace", "branch": "main", "path": "blender/예지관/복도/복도.blend"}, DATA)
+    world.run()
+    assert [world.hub.results[k]["hidden"] for k in ("a1", "a2")] == [True, True]
+
+
 def test_two_people_same_name(world):
     world.hub.upload("a1", NEW, DATA)
     world.hub.upload("a2", NEW, b"BLENDER other")

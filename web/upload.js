@@ -183,19 +183,20 @@ const texture = () => h("p.small.soft", {}, "텍스처는 blend에 넣어 주세
 /** 새 모델 올리기 버튼과 창. */
 export function newModel(data) {
   const options = names => names.map(n => h("option", {}, n));
-  const where = h("select", {}, options(data.buildings.map(b => b.name)));
-  const what = h("select", {}, options([...new Set([...KINDS, ...data.kinds])]));
-  const floor = h("select"), floorRow = h("label", {}, "층", floor);
+  const pick = names => [h("option", { value: "" }, "골라 주세요"), ...options(names)];
+  const where = h("select", { required: true }, pick(data.buildings.map(b => b.name)));
+  const what = h("select", { required: true }, pick([...new Set([...KINDS, ...data.kinds])]));
+  const floor = h("select", { required: true }), floorRow = h("label", {}, "층", floor);
   const name = h("input", { type: "text", required: true, maxlength: 60 });
   const state = h("select", {}, options(["진행중", "완료"]));
   const hide = h("input", { type: "checkbox" });
   const object = () => what.value === "객체";
   const floors = () => {
     const own = data.buildings.find(b => b.name === where.value)?.floors.map(f => f.name) ?? [];
-    floor.replaceChildren(...options(own.length ? [...new Set(["전체", ...own])] : FLOORS));
+    floor.replaceChildren(...pick(own.length ? [...new Set(["전체", ...own])] : FLOORS));
   };
   where.addEventListener("change", floors);
-  what.addEventListener("change", () => { floorRow.hidden = object(); });
+  what.addEventListener("change", () => { floorRow.hidden = object(); floor.required = !object(); });
   floors();
   const form = parts("올리기", () => {
     const title = name.value.trim().normalize("NFC");
