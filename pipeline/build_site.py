@@ -13,7 +13,7 @@ from pathlib import Path, PurePosixPath
 
 from .registry import buildings, load
 from .run_convert import read_meta
-from .scan import NO_TABLE, Entry, Event, git, hidden_entries, nfc, registry_text, scan
+from .scan import NO_TABLE, Entry, Event, git, hidden_entries, nfc, registry_text, scan, without_deleted_hidden
 
 EVENTS = 30
 WARN_MB = 800
@@ -80,6 +80,7 @@ class Builder:
         blobs = {v.blob for e in hidden for v in e.versions}
         paths = {nfc(p) for e in hidden for p in (e.path, *(v.path for v in e.versions))} | {i.file for i in self.items if i.hidden}
         self.events = [e for e in events if nfc(e.path) not in paths and e.blob not in blobs and (e.prev_blob or "") not in blobs]
+        self.events = without_deleted_hidden(repo, self.events, {v.blob for e in self.entries for v in e.versions})
         self.shown: set[str] = set()  # glb까지 필요한 결과
         self.owner: dict[str, dict] = {}  # blob -> 모델
 

@@ -31,6 +31,7 @@ class Entry:
 
 @dataclass
 class Event:
+    commit: str
     date: str
     subject: str
     branch: str
@@ -146,10 +147,10 @@ def _events(log: list[_Commit], branch: str) -> list[Event]:
                 if origin.old == c.new:
                     continue
             prev = origin.old if origin else (c.old if c.old != NONE else None)
-            events.append(Event(commit.date, commit.subject, branch, c.path, "수정" if prev else "추가", c.new, prev))
+            events.append(Event(commit.sha, commit.date, commit.subject, branch, c.path, "수정" if prev else "추가", c.new, prev))
         for c in commit.changes:
             if c.status == "D" and c.path not in used:
-                events.append(Event(commit.date, commit.subject, branch, c.path, "삭제", None, c.old))
+                events.append(Event(commit.sha, commit.date, commit.subject, branch, c.path, "삭제", None, c.old))
     return events
 
 
@@ -203,6 +204,35 @@ def hidden_entries(entries: list[Entry], items: list[Item], error: str | None = 
     here = {nfc(e.path) for e in entries}
     lost = {_name(f) for f in files - here}
     return [e for e in entries if e in unknown or _name(e.path) in lost or files & {nfc(e.path), *(nfc(v.path) for v in e.versions)}]
+
+
+def _hidden_before(repo, commit: str, path: str) -> bool:
+    """그 커밋 직전의 표에서 숨긴 파일이었나. 표를 읽을 수 없으면 숨긴 것으로 본다."""
+    blob = blob_at(repo, f"{commit}^", REGISTRY)
+    if not blob:
+        return False
+    try:
+        items = load(git(repo, "cat-file", "blob", blob).decode("utf-8-sig", "replace"))
+    except RegistryError:
+        return True
+    return any(i.hidden and i.file == nfc(path) for i in items)
+
+
+def without_deleted_hidden(repo, events: list[Event], shown: set[str]) -> list[Event]:
+    """숨긴 채로 지운 모델의 기록을 뺀다. 지금 표에는 없으니 지울 때의 표를 본다.
+
+    events는 최근 것부터. shown은 지금 보이는 모델의 내용으로, 같은 내용이라도 기록을 남긴다.
+    """
+    gone, blobs = set(), set()
+    for i, e in enumerate(events):
+        if e.action == "삭제" and _hidden_before(repo, e.commit, e.path):
+            gone |= {j for j in range(i, len(events)) if events[j].path == e.path}
+    while True:
+        blobs |= {b for j in gone for b in (events[j].blob, events[j].prev_blob) if b} - shown
+        more = {j for j, e in enumerate(events) if {e.blob, e.prev_blob} & blobs} - gone  # 옮기기 전 경로
+        if not more:
+            return [e for j, e in enumerate(events) if j not in gone]
+        gone |= more
 
 
 def registry_text(repo, default="main") -> tuple[str, str | None]:

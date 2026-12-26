@@ -163,6 +163,49 @@ def test_hidden_model_moved_stays_hidden(site):
     assert data["unsorted"] == [] and data["events"] == []
 
 
+HIDE = "객체:\n  - {이름: 비, 상태: 완료, 파일: 몰래.blend, 숨김: true}\n"
+EMPTY = "객체:\n"
+
+
+def names(data):
+    return [(e["action"], e["name"]) for e in data["events"]]
+
+
+def test_deleted_hidden_model_leaves_no_trace(site):
+    """파일과 표의 줄을 함께 지워도 숨겼던 이름과 커밋 제목이 드러나지 않는다."""
+    site.repo.commit("첫", {"옛/몰래.blend": "0", "공개.blend": "9"})
+    site.repo.commit("옮기고 숨김", {"몰래.blend": "1", "진행상황.yml": HIDE}, delete=["옛/몰래.blend"])
+    site.repo.commit("고침", {"몰래.blend": "2"})
+    site.repo.commit("지움", {"진행상황.yml": EMPTY}, delete=["몰래.blend"])
+    assert names(site.build()) == [("추가", "공개")]
+
+
+def test_deleted_hidden_model_when_table_was_broken(site):
+    site.repo.commit("첫", {"몰래.blend": "1", "진행상황.yml": "객체:\n  - {이름: 비, 상태: 완로, 파일: 몰래.blend, 숨김: true}\n"})
+    site.repo.commit("지움", {"진행상황.yml": EMPTY}, delete=["몰래.blend"])
+    assert names(site.build()) == []
+
+
+def test_deleted_public_model_still_listed(site):
+    site.repo.commit("첫", {"공개.blend": "1", "진행상황.yml": HIDE})
+    site.repo.commit("지움", {"진행상황.yml": EMPTY}, delete=["공개.blend"])
+    assert names(site.build()) == [("삭제", "공개"), ("추가", "공개")]
+
+
+def test_new_public_model_at_a_deleted_hidden_path(site):
+    site.repo.commit("숨김", {"몰래.blend": "1", "진행상황.yml": HIDE})
+    site.repo.commit("지움", {"진행상황.yml": EMPTY}, delete=["몰래.blend"])
+    site.repo.commit("새로", {"몰래.blend": "2"})
+    assert [e["subject"] for e in site.build()["events"]] == ["새로"]
+
+
+def test_public_copy_of_a_deleted_hidden_model_keeps_its_events(site):
+    site.repo.commit("숨김", {"몰래.blend": "1", "진행상황.yml": HIDE})
+    site.repo.commit("복사", {"공개.blend": "1"})
+    site.repo.commit("지움", {"진행상황.yml": EMPTY}, delete=["몰래.blend"])
+    assert names(site.build()) == [("추가", "공개")]
+
+
 def test_hidden_kept_when_table_deleted(site):
     site.repo.commit("첫", {"몰래.blend": "1", "진행상황.yml": "객체:\n  - {이름: 비, 상태: 완료, 파일: 몰래.blend, 숨김: true}\n"})
     site.repo.commit("표 삭제", delete=["진행상황.yml"])
