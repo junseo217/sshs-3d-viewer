@@ -279,13 +279,25 @@ def base_color_linked(material):
     return any(n.type == "BSDF_PRINCIPLED" and n.inputs["Base Color"].links for n in material.node_tree.nodes)
 
 
+def drop_textures(node, broken):
+    """그림을 찾지 못한 텍스처를 쓰는 곳을 지운다. 남겨 두면 화면이 3D 전체를 열지 못한다."""
+    for key, value in list(node.items()):
+        if isinstance(value, dict):
+            if key.endswith("Texture") and value.get("index") in broken:
+                del node[key]
+            else:
+                drop_textures(value, broken)
+
+
 def recolor(path):
     """glb에 담기지 못한 노드 무늬는 흰색이 된다. 그 재질에는 뷰포트 색을 넣는다."""
     with open(path, "rb") as f:
         data = f.read()
     length = struct.unpack("<I", data[12:16])[0]
     js, rest = json.loads(data[20:20 + length]), data[20 + length:]
+    broken = {i for i, t in enumerate(js.get("textures", [])) if "source" not in t and not any("source" in e for e in t.get("extensions", {}).values())}
     for m in js.get("materials", []):
+        drop_textures(m, broken)
         source = bpy.data.materials.get(m.get("name", ""))
         pbr = m.setdefault("pbrMetallicRoughness", {})
         if source and source.node_tree and "baseColorTexture" not in pbr and "baseColorFactor" not in pbr and base_color_linked(source):

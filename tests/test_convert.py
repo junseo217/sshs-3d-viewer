@@ -63,7 +63,7 @@ def results(tmp_path_factory):
         "lit": (src / "lit.blend", "--kind", "공간", "--images-only"),
         "dome": (src / "dome.blend", "--kind", "공간", "--images-only"),
         "empty": (src / "empty.blend", "--kind", "공간"),
-        "missing": (root / "alone/room.blend", "--kind", "공간", "--images-only"),
+        "missing": (root / "alone/room.blend", "--kind", "공간"),
         "tower": (src / "tower.blend", "--kind", "공간", "--images-only"),
         "wide": (src / "wide.blend", "--kind", "공간", "--images-only"),
         "object": (src / "room.blend", "--kind", "객체", "--images-only"),
@@ -155,6 +155,15 @@ def test_broken_file_is_not_default_cube(results):
 def test_missing_texture(results):
     assert results.meta("missing")["deps"] == [{"ref": "//textures/tile.png", "found": False}]
     assert results.meta("room")["deps"] == [{"ref": "//textures/tile.png", "found": True}]
+
+
+def test_missing_texture_still_opens_in_3d(results):
+    """그림 없는 텍스처가 하나라도 남으면 화면이 3D 전체를 열지 못한다. 그 재질은 뷰포트 색으로."""
+    results.meta("missing")
+    js = glb_json(results.root / "missing/model.glb")
+    tile = next(m for m in js["materials"] if m["name"] == "타일")
+    assert "Texture" not in json.dumps(js["materials"]) and len(tile["pbrMetallicRoughness"]["baseColorFactor"]) == 4
+    assert "baseColorTexture" in json.dumps(glb_json(results.root / "room/model.glb")["materials"])
 
 
 def test_object_is_not_cut(results):
