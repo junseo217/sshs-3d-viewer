@@ -2,13 +2,12 @@
 import os
 import subprocess
 import threading
-from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
 from playwright.sync_api import expect
 
-from fake_github import TOKEN
+from fake_github import TOKEN, WebServer
 from pipeline.build_site import build
 from pipeline.receive import GitHub, receive
 from pipeline.run_convert import plan, run
@@ -31,7 +30,7 @@ class Live:
             def __init__(self, *args):
                 super().__init__(*args, directory=str(live.now))
 
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.server = WebServer(("127.0.0.1", 0), Handler)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.origin = f"http://127.0.0.1:{self.server.server_port}"
 

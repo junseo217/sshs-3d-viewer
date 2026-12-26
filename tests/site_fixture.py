@@ -3,11 +3,13 @@ import json
 import shutil
 import threading
 from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from http.server import SimpleHTTPRequestHandler
 from pathlib import Path
 
 import pytest
 from PIL import Image
+
+from fake_github import WebServer
 
 HERE = Path(__file__).parent
 REV = "2026-12-26T04:00:00Z"
@@ -79,7 +81,7 @@ def site_url(tmp_path_factory):
             Image.new("RGB", (1280, 960), (242, 242 - n * 20, 200)).save(d / f"{name}.webp")
         if n != 7:  # 7번은 glb가 없다 (404)
             shutil.copy(HERE / "fixtures/room.glb", d / "model.glb")
-    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(root.parent)))
+    server = WebServer(("127.0.0.1", 0), partial(Quiet, directory=str(root.parent)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{server.server_port}/sshs-3d-viewer/"
     server.shutdown()

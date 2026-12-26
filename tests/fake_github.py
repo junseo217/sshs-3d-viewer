@@ -10,6 +10,10 @@ TOKEN = "test-token"
 BASE = "/repos/me/models"
 
 
+class WebServer(ThreadingHTTPServer):
+    request_queue_size = 128  # 기본값 5는 PC가 바쁠 때 브라우저의 동시 요청을 거절한다
+
+
 class FakeGitHub:
     def __init__(self):
         self.release = None
@@ -32,7 +36,7 @@ class FakeGitHub:
 
             do_GET = do_POST = do_PATCH = do_DELETE = handle_any
 
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.server = WebServer(("127.0.0.1", 0), Handler)
         self.url = f"http://127.0.0.1:{self.server.server_port}"
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
