@@ -22,7 +22,8 @@ TEXT = {".html", ".css", ".js", ".json", ".txt"}
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[a-z]{2,}", re.I)
 LOCAL = re.compile(r"[A-Za-z]:\\+(?!u[0-9a-f]{4})\w|/home/\w|/Users/\w")
 LOCAL_BINARY = re.compile(rb":\\Users|/home/\w|/Users/\w")
-NOT_PEOPLE = {"Claude", "GitHub", "github-actions[bot]"}
+BOT = ("sshs-3d-viewer", "upload@sshs-3d-viewer.invalid")  # 웹에서 올린 것을 커밋하는 이름
+NOT_PEOPLE = {"Claude", "GitHub", "github-actions[bot]", *BOT}
 
 
 def people(repo) -> list[str]:

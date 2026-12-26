@@ -1,4 +1,5 @@
 """진행상황.yml 읽기. 잘못된 곳은 줄 번호와 함께 알린다."""
+import json
 from dataclasses import dataclass
 from unicodedata import normalize
 
@@ -103,3 +104,80 @@ def buildings(text: str) -> dict[str, list[str]]:
         group.value: [floor.value for floor, _ in _pairs(value, "")]
         for group, value in _pairs(_compose(text), "") if group.value != OBJECTS
     }
+
+
+# ---------- 웹에서 올린 모델 적기 ----------
+
+def _find(node, name):
+    return next(((k, v) for k, v in _pairs(node, "") if k.value == name), (None, None))
+
+
+def _last_line(node) -> int:
+    """이 안에서 글자가 있는 마지막 줄. 뒤따르는 빈 줄과 주석은 세지 않는다."""
+    if isinstance(node, yaml.ScalarNode):
+        return node.end_mark.line if node.value else node.start_mark.line
+    children = [c for pair in node.value for c in (pair if isinstance(pair, tuple) else (pair,)) if not _empty(c)]
+    return max((_last_line(c) for c in children), default=node.start_mark.line)
+
+
+def _quote(value: str) -> str:
+    try:
+        if yaml.safe_load(f"- 이름: {value}") == [{"이름": value}]:
+            return value
+    except yaml.YAMLError:
+        pass
+    return json.dumps(value, ensure_ascii=False)
+
+
+def _edit(text, building, floor, item: Item) -> str:
+    root, lines = _compose(text), text.split("\n")
+    fields = [f"파일: {_quote(item.file)}"] + ["숨김: true"] * item.hidden
+    block = [f"- 이름: {_quote(item.name)}", f"  상태: {item.status}", *(f"  {f}" for f in fields)]
+
+    def insert(line, column, rows):
+        lines[line + 1:line + 1] = [" " * column + row for row in rows]
+
+    key, spot = _find(root, building or OBJECTS)
+    if not key:  # 건물은 앞에서 걸렀으니 '객체'뿐이다
+        return text.rstrip("\n") + "\n" + "\n".join([f"{OBJECTS}:", *("  " + b for b in block)]) + "\n"
+    if building:
+        if _empty(spot):
+            insert(key.start_mark.line, key.start_mark.column + 2, [f"{_quote(floor)}:", *("  " + b for b in block)])
+            return "\n".join(lines)
+        group, (key, spot) = spot, _find(spot, floor)
+        if not key:
+            insert(max(_last_line(group), group.value[-1][0].start_mark.line), group.value[0][0].start_mark.column, [f"{_quote(floor)}:", *("  " + b for b in block)])
+            return "\n".join(lines)
+    if _empty(spot):
+        insert(key.start_mark.line, key.start_mark.column + 2, block)
+        return "\n".join(lines)
+    planned = next((n for n in spot.value if _find(n, "이름")[1].value.strip() == item.name), None)
+    if planned:
+        state = _find(planned, "상태")[1]
+        insert(_last_line(planned), planned.value[0][0].start_mark.column, fields)
+        row = lines[state.start_mark.line]
+        lines[state.start_mark.line] = row[:state.start_mark.column] + item.status + row[state.end_mark.column:]
+    else:
+        insert(_last_line(spot), spot.start_mark.column, block)
+    return "\n".join(lines)
+
+
+def add(text: str, building: str | None, floor: str | None, name: str, status: str, file: str, hidden: bool = False) -> str:
+    """표에 모델 하나를 적는다. 주석과 순서는 그대로 둔다. '예정'으로 적어 둔 모델이면 그 줄을 채운다."""
+    items = load(text)
+    windows = "\r\n" in text
+    text = normalize("NFC", text).replace("\r\n", "\n")
+    if building and building not in buildings(text):
+        raise ValueError(f"{building}은(는) 표에 없는 건물입니다.")
+    old = next((i for i in items if (i.building, i.floor, i.name) == (building, floor, name)), None)
+    if old and old.file:
+        raise ValueError(f"'{name}'은(는) 이미 표에 있습니다. 고친 파일이면 그 모델 화면에서 올려 주세요.")
+    new = Item(building, floor, name, status, file, hidden or bool(old and old.hidden), old and old.kind)
+    result = _edit(text, building, floor, Item(building, floor, name, status, file, hidden and not (old and old.hidden)))
+    try:
+        found = load(result)
+    except RegistryError:
+        found = []
+    if [i for i in found if i != new] != [i for i in items if i != old] or found.count(new) != 1:
+        raise ValueError("표에 자동으로 적지 못했습니다. 표의 형식을 확인해 주세요.")
+    return result.replace("\n", "\r\n") if windows else result
