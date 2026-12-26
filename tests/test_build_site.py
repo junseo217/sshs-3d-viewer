@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from pipeline.build_site import build, check_public
+from pipeline.build_site import BOT, build, check_public
 
 DONE = {"kind": "공간", "converted_at": "2026-01-01T00:00:00Z", "attempts": 0, "error": None, "deps": [],
         "stats": {"objects": 1, "triangles": 12, "size_m": [1, 1, 1]}, "camera": {}, "camera_reused": False,
@@ -146,14 +146,6 @@ def test_prune(site):
     assert [d.name for d in (site.out / "assets").iterdir()] == [site.repo.blob("a.blend")]
 
 
-def test_folders(site):
-    site.repo.commit("첫", {"blender/예지관/강의실/a.blend": "1", "blender/예지관/b.blend": "2"})
-    site.repo.commit("가지", {"메타버스/blender/c.blend": "3"}, branch="feature", create=True)
-    assert site.build()["folders"] == [
-        {"building": "예지관", "kind": "기타", "path": "blender/예지관"},
-        {"building": "예지관", "kind": "강의실", "path": "blender/예지관/강의실"}]
-
-
 def test_author_removed_from_subject_and_branch(site):
     site.repo.commit("첫", {"x.txt": "1"})
     site.repo.commit("Merge pull request #1 from 26000-작성자/b", {"a.blend": "1"}, branch="26000-작성자-patch-1", create=True)
@@ -211,3 +203,24 @@ def test_check_public_allows_normal(tmp_path):
     (tmp_path / "vendor/lib.js").write_text("// contact: author@example.org", encoding="utf-8")
     (tmp_path / ".nojekyll").write_text("")
     assert check_public(tmp_path, ["26000-작성자"]) == []
+
+
+def test_history_has_file_ids(site):
+    """화면이 방금 올린 파일이 반영됐는지 알아보는 데 쓴다."""
+    site.repo.commit("첫", {"a.blend": "1"})
+    site.repo.commit("둘", {"a.blend": "2"})
+    v = site.build()["unsorted"][0]["variants"][0]
+    assert [h["blob"] for h in v["history"]] == [site.repo.blob("a.blend"), site.repo.blob("a.blend", "HEAD~1")]
+
+
+def test_kinds(site):
+    site.repo.commit("첫", {"blender/예지관/복도/a.blend": "1", "blender/의행관/복도/b.blend": "2", "blender/예지관/c.blend": "3", "메타버스/blender/d.blend": "4"})
+    assert site.build()["kinds"] == ["복도"]
+
+
+def test_web_uploads_are_not_a_person(site):
+    """웹에서 올린 커밋의 작성자 이름이 자료에 나와도 사이트가 멈추지 않는다."""
+    site.repo.commit("첫", {"sshs-3d-viewer.blend": "1"})
+    site.repo.git("-c", "user.name=x", "commit", "-q", "--allow-empty", "-m", "올림", GIT_AUTHOR_NAME=BOT[0], GIT_AUTHOR_EMAIL=BOT[1])
+    site.repo.git("update-ref", "refs/remotes/origin/main", "HEAD")
+    assert site.build()["unsorted"][0]["name"] == "sshs-3d-viewer"

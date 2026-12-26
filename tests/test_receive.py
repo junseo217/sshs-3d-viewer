@@ -29,6 +29,8 @@ class World:
         self.sh(self.bare, "config", "uploadpack.allowFilter", "true")
         self.sh(self.bare, "config", "uploadpack.allowAnySHA1InWant", "true")
         self.sh(tmp_path, "clone", "-q", "--filter=blob:none", "--no-checkout", self.bare.as_uri(), str(self.repo))
+        self.sh(self.repo, "sparse-checkout", "set", ".github")  # 자동 실행과 같은 상태
+        self.sh(self.repo, "checkout", "-q", "main")
         self.hub.open_inbox()
 
     def sh(self, cwd, *args):

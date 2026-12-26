@@ -1,15 +1,18 @@
-# blend가 올라오면 사진과 웹용 3D로 바꿔 현황판에 올린다.
+# 현황판에서 올린 blend를 받아 커밋하고, 사진과 웹용 3D로 바꿔 현황판에 올린다.
 # 스크립트와 화면: https://github.com/junseo217/sshs-3d-viewer
 #
-# 저장소 변수 VIEWER_PUBLISH 가 true 일 때만 공개한다. 아니면 수동 실행만 되고,
+# 저장소 변수 VIEWER_PUBLISH 가 true 일 때만 공개한다. 아니면 수동 실행과 웹 업로드 때만 돌고,
 # 결과는 이 실행의 결과물(비공개)로만 남는다.
 name: 현황판
 
 on:
   push:
+    branches: ["**"] # 파일함이 만드는 태그에는 돌지 않는다
     paths: ["**.blend", "textures/**", "진행상황.yml"]
   schedule:
     - cron: "0 19 * * *" # 한국 시간 새벽 4시
+  repository_dispatch:
+    types: [upload] # 업로드 서버가 부른다
   workflow_dispatch:
     inputs:
       force:
@@ -30,12 +33,15 @@ env:
   PYTHONUTF8: "1"
 
 jobs:
-  # 남이 만든 blend를 여는 작업. 공개 저장소의 키를 주지 않는다.
-  convert:
-    name: 찾기와 변환
-    if: vars.VIEWER_PUBLISH == 'true' || github.event_name == 'workflow_dispatch'
+  # 원본 저장소에 쓸 수 있는 유일한 작업. blend를 열지 않고 커밋만 한다.
+  # 실행이 밀리면 중간 것은 취소되므로, 무엇 때문에 돌든 파일함을 비운다.
+  receive:
+    name: 웹에서 올린 파일 받기
+    if: vars.VIEWER_PUBLISH == 'true' || github.event_name == 'workflow_dispatch' || github.event_name == 'repository_dispatch'
     runs-on: ubuntu-24.04
-    timeout-minutes: 300
+    timeout-minutes: 30
+    permissions:
+      contents: write
     steps:
       - &source
         name: 원본 (모든 브랜치, 파일 내용은 필요할 때만)
@@ -56,6 +62,25 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+      - name: 받은 파일함 비우기
+        working-directory: viewer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pip install --quiet --disable-pip-version-check -r requirements.txt
+          python -m pipeline.receive --repo ../source --github "$GITHUB_REPOSITORY"
+
+  # 남이 만든 blend를 여는 작업. 저장소에 쓸 권한도, 공개 저장소의 키도 주지 않는다.
+  convert:
+    name: 찾기와 변환
+    needs: receive
+    if: ${{ !cancelled() && needs.receive.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - *source
+      - *viewer
+      - *python
       - &site
         name: 지금 공개된 결과
         run: |
@@ -105,6 +130,7 @@ jobs:
   publish:
     name: 올리기
     needs: convert
+    if: ${{ !cancelled() && needs.convert.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

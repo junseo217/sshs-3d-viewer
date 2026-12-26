@@ -117,7 +117,7 @@ class Builder:
             "kind": view.get("kind"), "camera": view.get("camera"), "stats": view.get("stats"),
             "missing_textures": [d["ref"].rsplit("/", 1)[-1].removeprefix("abs:") for d in view.get("deps", []) if not d["sha"]],
             "error": meta and meta["error"], "pending": meta is None, "from_previous": key != head,
-            "history": [{"date": v.date, "subject": self.clean(v.subject), **self.pair(v.blob, older and older.blob)}
+            "history": [{"blob": v.blob, "date": v.date, "subject": self.clean(v.subject), **self.pair(v.blob, older and older.blob)}
                         for v, older in zip(entry.versions, [*entry.versions[1:], None])],
         }
 
@@ -146,7 +146,7 @@ class Builder:
             id = "/".join(x for x in (i.building or "객체", i.floor, i.name) if x)
             groups.setdefault((i.building, i.floor), []).append(self.item(id, i.name, i.status, entries, bool(i.file) and not entries))
         unsorted = [self.item(f"파일/{p}", PurePosixPath(p).stem, None, es) for p, es in sorted(by_path.items())]
-        folders = {str(PurePosixPath(e.path).parent) for e in self.entries if e.merged}
+        folders = [PurePosixPath(nfc(e.path)).parts for e in self.entries]
         return {
             "updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "registry_error": self.error,
             "done": sum(i.status == "완료" for i in listed), "total": len(listed),
@@ -154,8 +154,7 @@ class Builder:
                           for b, floors in buildings(self.text).items()],
             "objects": groups.get((None, None), []), "unsorted": unsorted,
             "events": [self.event(e) for e in self.events[:EVENTS]],
-            "folders": [{"building": p[1], "kind": p[2] if len(p) > 2 else "기타", "path": "/".join(p)}
-                        for p in sorted(PurePosixPath(f).parts for f in folders) if len(p) > 1 and p[0] == "blender"],
+            "kinds": sorted({p[2] for p in folders if len(p) == 4 and p[0] == "blender"}),
         }
 
     def copy_assets(self, out: Path):
