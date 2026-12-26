@@ -1,0 +1,6 @@
+{
+  "name": "sshs-3d-upload",
+  "private": true,
+  "type": "module",
+  "devDependencies": { "wrangler": "4.177.0" }
+}

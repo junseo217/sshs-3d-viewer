@@ -1,0 +1,14 @@
+{
+  "name": "sshs-3d-upload",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "send_metrics": false,
+  "vars": {
+    "ORIGIN": "https://junseo217.github.io",
+    "REPO": "junseo217/sshs-3d-models"
+  },
+  // 한 주소에서 1분에 60번까지. 비밀번호 맞히기를 늦춘다
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "2601", "simple": { "limit": 60, "period": 60 } }]
+  // 비밀 값 PASSWORD(팀 비밀번호, 12자 이상)와 GITHUB_TOKEN은 여기에 적지 않는다: npx wrangler secret put
+}
