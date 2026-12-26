@@ -11,6 +11,7 @@ from PIL import Image
 
 HERE = Path(__file__).parent
 REV = "2026-12-26T04:00:00Z"
+UPLOAD = "http://upload.test"
 
 
 def key(n):
@@ -18,7 +19,7 @@ def key(n):
 
 
 def history(n, prev=None, date="2026-12-02", subject="정리"):
-    return {"date": date, "subject": subject, "image": f"assets/{key(n)}/top.webp?v=1", "prev_image": prev and f"assets/{key(prev)}/top.webp?v=1"}
+    return {"blob": key(n), "date": date, "subject": subject, "image": f"assets/{key(n)}/top.webp?v=1", "prev_image": prev and f"assets/{key(prev)}/top.webp?v=1"}
 
 
 def variant(n, path, **more):
@@ -56,7 +57,7 @@ DATA = {
         {"date": "2026-12-24", "subject": "3층 추가", "branch": "metaverse", "action": "추가", "name": "3층", "item_id": "의행관/3F/3층", "image": f"assets/{key(6)}/top.webp", "prev_image": None},
         {"date": "2026-12-02", "subject": "정리", "branch": "main", "action": "수정", "name": "지구과학 강의실1", "item_id": "예지관/2F/지구과학 강의실1", "image": f"assets/{key(1)}/top.webp", "prev_image": f"assets/{key(2)}/top.webp"},
         {"date": "2026-11-24", "subject": "옛 파일 정리", "branch": "main", "action": "삭제", "name": "옛 모델", "item_id": None, "image": None, "prev_image": None}],
-    "folders": [{"building": "예지관", "kind": "강의실", "path": "blender/예지관/강의실"}, {"building": "예지관", "kind": "객체", "path": "blender/예지관/객체"}],
+    "kinds": ["강의실", "객체", "실험동"],
 }
 
 
@@ -69,6 +70,7 @@ class Quiet(SimpleHTTPRequestHandler):
 def site_url(tmp_path_factory):
     root = tmp_path_factory.mktemp("web") / "sshs-3d-viewer"
     shutil.copytree(HERE.parent / "web", root)
+    (root / "config.js").write_text(f'export const UPLOAD = "{UPLOAD}";\nexport const POLL = 100;\n', encoding="utf-8")
     (root / "data.json").write_text(json.dumps(DATA, ensure_ascii=False), encoding="utf-8")
     for n in range(1, 9):
         d = root / "assets" / key(n)

@@ -1,5 +1,5 @@
 import json
-from urllib.parse import quote, unquote
+from urllib.parse import quote
 
 import pytest
 from playwright.sync_api import expect
@@ -118,18 +118,6 @@ def test_variants(page, site_url):
     open_model(page, site_url, ROOM)
     page.get_by_label("버전").select_option(label="feature/새 책상 (아직 합치지 않음)")
     expect(page.locator(".stage")).to_have_attribute("data-key", key(3))
-
-
-def test_upload_new_version(page, site_url):
-    open_model(page, site_url, ROOM)
-    link = page.get_by_role("link", name="새 버전 올리기")
-    assert unquote(link.get_attribute("href")).endswith("/upload/main/blender/예지관/강의실")
-    expect(page.locator("main")).to_contain_text("같은 이름으로 올려야 새 버전이 됩니다")
-    expect(page.get_by_role("button", name="파일 이름 복사")).to_be_visible()
-    big = page.get_by_text("25MB가 넘으면 git push나 GitHub Desktop으로 올려 주세요.")
-    expect(big).to_be_hidden()
-    page.get_by_label("버전").select_option(index=1)
-    expect(big).to_be_visible()
 
 
 def test_leaving_stops_viewer(page, site_url):

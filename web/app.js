@@ -1,6 +1,5 @@
-const REPO = "https://github.com/88swjung/sshs_3D_model";
 const app = document.getElementById("app");
-let data, leave = null, filter = "전체";
+let newModel, ready, data, leave = null, filter = "전체";
 
 /** h("a.primary", {href, onclick}, 자식…) — 글자는 항상 글자로만 들어간다. */
 export function h(tag, props = {}, ...children) {
@@ -17,7 +16,6 @@ export function h(tag, props = {}, ...children) {
 }
 
 const encode = path => path.split("/").map(encodeURIComponent).join("/");
-export const uploadUrl = (branch, folder) => `${REPO}/upload/${encode(branch)}/${encode(folder)}`;
 export const modelUrl = id => `#/m/${encode(id)}`;
 export const picture = (v, name) => `assets/${v.key}/${name}.webp?v=${v.rev}`;
 export const status = item => item.status && h(`span.status.${item.status}`, {}, item.status);
@@ -61,30 +59,6 @@ function event(e) {
     (e.image || e.prev_image) && h("div.shots", {}, shot(e.prev_image, "이전"), shot(e.image, e.prev_image ? "이후" : "모습")));
 }
 
-function uploadDialog() {
-  const names = [...new Set([...data.buildings.map(b => b.name), ...data.folders.map(f => f.building)])];
-  const where = h("select", { onchange: () => kinds() }, names.map(n => h("option", {}, n)));
-  const what = h("select", { onchange: () => link() });
-  const kindRow = h("label", {}, "종류", what);
-  const go = h("a.button.primary", { target: "_blank", rel: "noopener" }, "GitHub에서 올리기");
-  const none = h("p", {}, "이 건물의 폴더가 아직 없습니다. git push로 먼저 만들어 주세요.");
-  const folders = () => data.folders.filter(f => f.building === where.value);
-  const link = () => {
-    const folder = folders().find(f => f.kind === what.value);
-    go.hidden = kindRow.hidden = !folder;
-    none.hidden = !!folder;
-    if (folder) go.href = uploadUrl("main", folder.path);
-  };
-  const kinds = () => { what.replaceChildren(...folders().map(f => h("option", {}, f.kind))); link(); };
-  kinds();
-  return h("dialog", { "aria-label": "새 모델 올리기" }, h("form", { method: "dialog" },
-    h("h2", {}, "새 모델 올리기"),
-    h("p.small.soft", {}, "팀원 전용입니다. 저장소 권한이 있는 GitHub 계정으로 로그인해야 올릴 수 있습니다. 변환이 끝나면 이 페이지에 나옵니다."),
-    h("label", {}, "건물", where), kindRow, none,
-    h("p.small", {}, "브라우저로는 파일당 25MB까지 올릴 수 있습니다. 더 크면 git push나 GitHub Desktop을 써 주세요."),
-    h("div.row", {}, go, h("button", {}, "닫기"))));
-}
-
 function list() {
   const groups = [...data.buildings.map(building),
     data.objects.length && group("객체", cards(data.objects)),
@@ -97,7 +71,7 @@ function list() {
       groups.forEach(g => { g.hidden = name !== "전체" && g.dataset.group !== name; });
     },
   }, name));
-  const dialog = uploadDialog();
+  const upload = ready && data.buildings.length > 0 && newModel(data);
   document.title = "서울과학고 3D 모델";
   app.replaceChildren(
     data.registry_error ? h("p.alert", { role: "alert" }, data.registry_error) : "",
@@ -105,11 +79,11 @@ function list() {
       h("div", {}, h("h1", {}, "서울과학고 3D 모델"),
         h("p.total", { "data-total": true }, `완료 ${data.done} / 전체 ${data.total}`),
         h("div.meter", { "aria-hidden": "true" }, h("i", { style: `width:${data.total ? data.done / data.total * 100 : 0}%` }))),
-      h("div", {}, h("p.small.soft", {}, `${when(data.updated)} 갱신`), h("button.primary", { onclick: () => dialog.showModal() }, "새 모델 올리기"))),
+      h("div", {}, h("p.small.soft", {}, `${when(data.updated)} 갱신`), upload && upload.button)),
     h("nav", { "aria-label": "건물 고르기" }, buttons),
     h("div.board", {}, h("div", {}, groups),
       h("aside", {}, h("h2", {}, "최근 변경"), data.events.length ? data.events.map(event) : h("p.soft", {}, "아직 없음"))),
-    dialog);
+    upload ? upload.dialog : "");
 }
 
 async function route() {
@@ -126,13 +100,19 @@ async function route() {
   scrollTo(0, 0);
 }
 
-try {
-  const answer = await fetch("data.json", { cache: "no-cache" });
-  if (!answer.ok) throw new Error(answer.status);
-  data = await answer.json();
-  addEventListener("hashchange", route);
-  route();
-} catch (error) {
-  console.warn(error);
-  app.replaceChildren(h("p.alert", { role: "alert" }, "자료를 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요."));
+/** 최상위 await를 쓰지 않는다: upload.js와 model.js가 이 파일을 다시 불러서 서로 기다리게 된다. */
+async function main() {
+  try {
+    const answer = await fetch("data.json", { cache: "no-cache" });
+    if (!answer.ok) throw new Error(answer.status);
+    data = await answer.json();
+    ({ newModel, ready } = await import("./upload.js"));
+    addEventListener("hashchange", route);
+    route();
+  } catch (error) {
+    console.warn(error);
+    app.replaceChildren(h("p.alert", { role: "alert" }, "자료를 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요."));
+  }
 }
+
+main();

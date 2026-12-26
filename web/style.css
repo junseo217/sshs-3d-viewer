@@ -12,7 +12,7 @@ h1, h2, h3, p { margin: 0; }
 h1 { font-size: clamp(1.6rem, 3.4vw, 2.3rem); line-height: 1.2; letter-spacing: -.02em; }
 a { color: var(--link); }
 img { display: block; max-width: 100%; }
-button, select, .button { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 7px 13px; cursor: pointer; min-height: 40px; }
+button, select, .button, input[type=text], input[type=password] { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 7px 13px; cursor: pointer; min-height: 40px; }
 button:hover, select:hover, .button:hover { border-color: var(--ink); }
 .button { display: inline-flex; align-items: center; text-decoration: none; }
 .primary { background: var(--ink); color: #fff; border-color: var(--ink); }
@@ -62,6 +62,20 @@ figcaption { font-size: .8125rem; color: var(--soft); }
 dialog { border: 0; padding: 24px; width: min(440px, calc(100vw - 32px)); color: inherit; border-radius: 6px; }
 dialog::backdrop { background: rgb(29 42 53 / .55); }
 dialog form { display: grid; gap: 14px; } dialog label { display: grid; gap: 4px; font-weight: 600; }
+input[type=text], input[type=password] { cursor: text; width: 100%; }
+button:disabled { opacity: .55; cursor: default; }
+dialog .alert, .version .alert { margin: 0; background: var(--ground); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+dialog label.check { display: flex; align-items: center; gap: 8px; } .check + p { margin-top: -12px; }
+.version { display: grid; gap: 12px; } .version h2 { margin: 0 !important; } .version label { display: grid; gap: 4px; font-weight: 600; }
+.drop { border: 2px dashed var(--soft); border-radius: 6px; padding: 18px 14px; text-align: center; cursor: pointer; background: var(--card); position: relative; }
+.drop:hover, .drop.over { border-color: var(--link); background: #eef4fa; } .drop:focus-within { outline: 3px solid var(--link); outline-offset: 2px; }
+.drop input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; } .drop .small { font-weight: 400; color: var(--soft); }
+
+/* 올린 파일의 진행 상황 */
+.uploads { position: fixed; right: 16px; bottom: 16px; width: min(340px, calc(100vw - 32px)); max-height: 60vh; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 24px rgb(29 42 53 / .2); }
+.upload { padding: 12px 16px; display: grid; gap: 6px; } .upload + .upload { border-top: 1px solid var(--line); }
+.upload.bad { border-left: 5px solid var(--bad); } .upload progress { width: 100%; accent-color: var(--ink); }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
 /* 모델 화면 */

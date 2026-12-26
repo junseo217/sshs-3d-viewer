@@ -1,4 +1,5 @@
-import { h, modelUrl, picture, status, uploadUrl } from "./app.js";
+import { h, picture, status } from "./app.js";
+import { newVersion, ready } from "./upload.js";
 
 const NAMES = { top: "부감 사진", iso: "사진", cam: "실내 사진" };
 const number = n => n.toLocaleString("ko-KR");
@@ -33,7 +34,7 @@ function variantView(item, v) {
   const viewer = stage(v);
   return {
     stop: viewer.stop,
-    nodes: [h("div.model", {}, h("div", {}, viewer.nodes), h("div.side", {}, facts(v), upload(v))), history(v)],
+    nodes: [h("div.model", {}, h("div", {}, viewer.nodes), h("div.side", {}, facts(v), ready && v.uploadable ? newVersion(item, v) : "")), history(v)],
   };
 }
 
@@ -107,19 +108,6 @@ function facts(v) {
     v.error && h("p.alert", {}, `변환 실패: ${v.error}`, v.from_previous ? " 이전 버전의 모습을 보여 줍니다." : ""),
     h("dl", {}, rows.flatMap(([k, x]) => [h("dt", {}, k), h("dd", {}, x)])),
     v.missing_textures.length ? h("p.small", { style: "margin-top:10px" }, h("strong", {}, `텍스처 누락 ${v.missing_textures.length}개: `), v.missing_textures.join(", ")) : "");
-}
-
-function upload(v) {
-  if (!v.uploadable) return "";
-  const cut = v.path.lastIndexOf("/"), name = v.path.slice(cut + 1);
-  const copy = h("button", { onclick: async () => {
-    try { await navigator.clipboard.writeText(name); copy.textContent = "복사했습니다"; } catch { copy.textContent = "복사하지 못했습니다"; }
-    setTimeout(() => { copy.textContent = "파일 이름 복사"; }, 2000);
-  } }, "파일 이름 복사");
-  return h("section", {}, h("h2", {}, "고친 파일 올리기"),
-    h("p.small", {}, "팀원 전용입니다. ", h("strong", {}, name), "과 같은 이름으로 올려야 새 버전이 됩니다."),
-    h("p.small", { hidden: !(v.size_mb > 20) }, "25MB가 넘으면 git push나 GitHub Desktop으로 올려 주세요."),
-    h("div.row", { style: "margin-top:10px" }, h("a.button.primary", { href: uploadUrl(v.branch, v.path.slice(0, Math.max(cut, 0))), target: "_blank", rel: "noopener" }, "새 버전 올리기"), copy));
 }
 
 function history(v) {
