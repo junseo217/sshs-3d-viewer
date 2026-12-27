@@ -56,6 +56,7 @@ def results(tmp_path_factory):
     (root / "alone").mkdir()
     shutil.copy(root / "src/room.blend", root / "alone/room.blend")
     src = root / "src"
+    shutil.copy(src / "linked/main.blend", root / "alone/main.blend")
     (root / "alone/broken.blend").write_bytes((src / "room.blend").read_bytes()[:2000])
     jobs = {
         "broken": (root / "alone/broken.blend", "--kind", "공간"),
@@ -63,6 +64,10 @@ def results(tmp_path_factory):
         "lit": (src / "lit.blend", "--kind", "공간", "--images-only"),
         "dome": (src / "dome.blend", "--kind", "공간", "--images-only"),
         "empty": (src / "empty.blend", "--kind", "공간"),
+        "uvs": (src / "uvs.blend", "--kind", "객체"),
+        "shared": (src / "shared.blend", "--kind", "객체"),
+        "linked": (src / "linked/main.blend", "--kind", "객체", "--stop-if-missing"),
+        "unlinked": (root / "alone/main.blend", "--kind", "객체", "--stop-if-missing"),
         "missing": (root / "alone/room.blend", "--kind", "공간"),
         "tower": (src / "tower.blend", "--kind", "공간", "--images-only"),
         "wide": (src / "wide.blend", "--kind", "공간", "--images-only"),
@@ -108,6 +113,38 @@ def test_ceiling_found_when_floor_is_small_part(results):
 def test_triangles_kept(results):
     meta, js = results.meta("room"), glb_json(results.root / "room/model.glb")
     assert meta["stats"]["triangles"] == glb_triangles(js) == 12 * 11
+
+
+def test_shared_shape_stored_once(results):
+    meta, js = results.meta("shared"), glb_json(results.root / "shared/model.glb")
+    mesh = {n["name"].split(".")[0]: n["mesh"] for n in js["nodes"] if "mesh" in n}
+    assert len(mesh) == 6 and mesh["상자"] == mesh["같은 상자"]
+    assert mesh["깎은 상자"] == mesh["똑같이 깎은 상자"] != mesh["더 깎은 상자"]
+    assert len(js["meshes"]) == len(set(mesh.values())) == 4  # 재질이 다른 것도 따로
+    red = js["materials"][js["meshes"][mesh["빨간 상자"]]["primitives"][0]["material"]]
+    assert red["name"] == "빨강"
+    assert meta["stats"]["triangles"] == glb_triangles(js) > 12 * 6
+
+
+def test_unused_uv_dropped(results):
+    results.meta("uvs")
+    js = glb_json(results.root / "uvs/model.glb")
+    uv = {js["materials"][p["material"]]["name"]: [a for a in p["attributes"] if a.startswith("TEXCOORD")] for m in js["meshes"] for p in m["primitives"]}
+    assert uv["하나만"] == ["TEXCOORD_0"]
+    assert "baseColorTexture" in js["materials"][0]["pbrMetallicRoughness"] and uv["둘 다"]
+    used = next(m for m in js["materials"] if m["name"] == "둘 다")["pbrMetallicRoughness"]["baseColorTexture"].get("texCoord", 0)
+    assert f"TEXCOORD_{used}" in uv["둘 다"]
+
+
+def test_linked_blend_and_its_image(results):
+    meta = results.meta("linked")
+    assert {d["ref"]: d["found"] for d in meta["deps"]} == {"//부품/part.blend": True, "//부품/t.png": True}
+    assert meta["stats"]["objects"] == 2 and len(glb_json(results.root / "linked/model.glb")["images"]) == 1
+
+
+def test_stops_before_photo_when_linked_blend_missing(results):
+    assert results.meta("unlinked") == {"deps": [{"ref": "//부품/part.blend", "found": False}]}
+    assert [p.name for p in (results.root / "unlinked").iterdir()] == ["meta.json"]
 
 
 def test_glb_is_compressed_with_small_webp(results):

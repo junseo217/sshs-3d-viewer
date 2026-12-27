@@ -197,6 +197,15 @@ def test_run_fetches_missing_dep(bench):
     assert len(bench.calls()) == 2
 
 
+def test_run_fetches_what_linked_blend_needs(bench):
+    bench.repo.commit("첫", {"b/a.blend": blend(1, refs=["//부품.blend"]), "b/부품.blend": blend(2, refs=["//그림/t.png"]), "b/그림/t.png": "1",
+                            "진행상황.yml": "객체:\n  - {이름: 부품, 상태: 완료, 파일: b/부품.blend, 숨김: true}\n"})
+    assert bench.run() == []
+    head = bench.repo.blob("b/a.blend")
+    assert [d["sha"] for d in bench.meta(head)["deps"]] == [bench.repo.blob("b/부품.blend"), bench.repo.blob("b/그림/t.png")]
+    assert bench.calls()[-1]["lost"] == [] and bench.plan() == []
+
+
 def test_camera_passed_from_previous(bench):
     bench.repo.commit("첫", {"a.blend": blend(1)})
     bench.repo.commit("둘", {"a.blend": blend(2)})

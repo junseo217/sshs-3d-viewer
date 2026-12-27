@@ -1,9 +1,11 @@
 """Blender 안에서 실행: blend 하나를 사진과 웹용 glb로 바꾼다. 원본 파일은 저장하지 않는다.
 
 blender -b --factory-startup --disable-autoexec --python-exit-code 1 <blend> -P convert.py --
-        --out <폴더> --kind 공간|객체|건물 [--camera camera.json] [--images-only] [--only-before]
+        --out <폴더> --kind 공간|객체|건물 [--camera camera.json] [--images-only] [--only-before] [--stop-if-missing]
 """
 import argparse
+import functools
+import hashlib
 import json
 import os
 import struct
@@ -31,6 +33,7 @@ def arguments():
     p.add_argument("--camera")
     p.add_argument("--images-only", action="store_true")
     p.add_argument("--only-before", action="store_true")
+    p.add_argument("--stop-if-missing", action="store_true", help="없는 파일이 있으면 그 목록만 적고 끝낸다")
     p.add_argument("--samples", type=int, default=24)
     p.add_argument("--quick", action="store_true", help="4분의 1 크기, 노이즈 제거 없이 (확인용)")
     return p.parse_args(sys.argv[sys.argv.index("--") + 1:])
@@ -52,7 +55,10 @@ def dependencies():
         if "\\" in image.filepath:  # Windows에서 저장한 경로를 리눅스에서도 찾게
             image.filepath = image.filepath.replace("\\", "/")
         path = bpy.path.abspath(image.filepath, library=image.library)
-        deps[portable(image.filepath)] = os.path.exists(path.replace("<UDIM>", "1001"))
+        ref = image.filepath
+        if image.library and ref.startswith("//"):  # 연결한 blend 기준이던 경로를 이 blend 기준으로
+            ref = bpy.path.relpath(path)
+        deps[portable(ref)] = os.path.exists(path.replace("<UDIM>", "1001"))
     for library in bpy.data.libraries:
         deps[portable(library.filepath)] = os.path.exists(bpy.path.abspath(library.filepath).replace("\\", "/"))
     return [{"ref": ref, "found": found} for ref, found in sorted(deps.items())]
@@ -68,6 +74,45 @@ class Part:
         self.hi = Vector(max(p[i] for p in points) for i in range(3))
 
 
+VALUES = {  # 속성의 종류 -> (읽을 이름, 형식, 개수)
+    "FLOAT": ("value", np.float32, 1), "INT": ("value", np.int32, 1), "INT8": ("value", np.int32, 1), "BOOLEAN": ("value", bool, 1),
+    "INT32_2D": ("value", np.int32, 2), "INT16_2D": ("value", np.int32, 2), "FLOAT2": ("vector", np.float32, 2),
+    "FLOAT_VECTOR": ("vector", np.float32, 3), "FLOAT_COLOR": ("color", np.float32, 4), "BYTE_COLOR": ("color", np.float32, 4),
+}
+
+
+def content(mesh):
+    """모양, 재질, UV, 색까지 똑같은 메시끼리 같은 값. 모르는 속성이 있으면 None."""
+    if any(a.data_type not in VALUES for a in mesh.attributes):
+        return None
+    digest = hashlib.blake2b(repr([m and m.name_full for m in mesh.materials]).encode())
+
+    def add(items, field, kind, count):
+        values = np.empty(len(items) * count, kind)
+        items.foreach_get(field, values)
+        digest.update(values.tobytes())
+
+    add(mesh.vertices, "co", np.float32, 3)
+    add(mesh.loops, "vertex_index", np.int32, 1)
+    add(mesh.polygons, "loop_start", np.int32, 1)
+    add(mesh.polygons, "material_index", np.int32, 1)
+    add(mesh.corner_normals, "vector", np.float32, 3)
+    for a in mesh.attributes:
+        digest.update(f"{a.name}/{a.domain}/{a.data_type}".encode())
+        add(a.data, *VALUES[a.data_type])
+    digest.update(repr([(u.name, u.active_render) for u in mesh.uv_layers] + [mesh.color_attributes.render_color_index]).encode())
+    return digest.digest()
+
+
+@functools.cache
+def named_layers(tree):
+    """재질의 노드가 이름으로 부르는 UV와 속성. 노드 묶음 안까지 본다."""
+    if not tree:
+        return frozenset()
+    names = {getattr(n, field, "") for n in tree.nodes for field in ("uv_map", "attribute_name")}
+    return names.union(*(named_layers(n.node_tree) for n in tree.nodes if n.type == "GROUP"))
+
+
 def read_parts():
     # 렌더에 나오는 것 기준으로 모은다 (뷰포트에서만 숨긴 물체도 포함)
     for block in (*bpy.data.objects, *bpy.data.collections):
@@ -76,20 +121,33 @@ def read_parts():
         o.hide_set(False)
     graph = bpy.context.evaluated_depsgraph_get()
     graph.update()
-    meshes, parts, triangles = {}, [], 0
+    meshes, unique, parts, triangles = {}, {}, [], 0
     for inst in graph.object_instances:
         o = inst.object
         if o.type not in {"MESH", "CURVE", "SURFACE", "FONT", "META"} or not inst.show_self or o.original.hide_render:
             continue
-        key = o.original.name_full
+        source = o.original
+        # 모양과 재질을 그대로 함께 쓰는 물체끼리는 한 번만 담는다
+        same = o.type == "MESH" and not source.modifiers and not source.data.shape_keys and all(s.link == "DATA" for s in source.material_slots)
+        key = ("모양", source.data.name_full) if same else ("물체", source.name_full)
         if key not in meshes:
             mesh = bpy.data.meshes.new_from_object(o, preserve_all_data_layers=True, depsgraph=graph)
+            for i, slot in enumerate(source.material_slots):
+                if slot.link == "OBJECT" and i < len(mesh.materials):
+                    mesh.materials[i] = slot.material
+            named = set().union(*(named_layers(m.node_tree) for m in mesh.materials if m))
+            for name in [u.name for u in mesh.uv_layers if not u.active_render and u.name not in named]:
+                mesh.uv_layers.remove(mesh.uv_layers[name])
+            first = unique.setdefault(content(mesh) or key, mesh)
+            if first is not mesh:  # 모서리 깎기 같은 효과까지 똑같은 물체
+                bpy.data.meshes.remove(mesh)
+                mesh = first
             mesh.calc_loop_triangles()
             meshes[key] = (mesh, len(mesh.loop_triangles), [Vector(c) for c in o.bound_box])
         mesh, count, corners = meshes[key]
         if count:
             triangles += count
-            parts.append(Part(key, mesh, inst.matrix_world.copy(), corners))
+            parts.append(Part(source.name_full, mesh, inst.matrix_world.copy(), corners))
     if not parts:
         raise SystemExit("표시할 메시가 없습니다")
     return parts, triangles
@@ -321,6 +379,10 @@ def main():
         with open(args.camera, encoding="utf-8") as f:
             saved = json.load(f)
     deps = dependencies()
+    if args.stop_if_missing and not all(d["found"] for d in deps):
+        with open(os.path.join(out, "meta.json"), "w", encoding="utf-8") as f:
+            json.dump({"deps": deps}, f, ensure_ascii=False)
+        return
     parts, triangles = read_parts()
     core = without_outliers(parts)
     lo, hi = bounds(core)

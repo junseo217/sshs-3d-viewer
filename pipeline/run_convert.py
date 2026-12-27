@@ -19,7 +19,7 @@ from pathlib import Path, PurePosixPath
 from .scan import blob_at, git, hidden_entries, load_registry, nfc, scan
 
 VERSION = 1  # 사진이나 glb를 만드는 방식이 바뀌면 올린다. 모든 모델을 다시 변환한다
-TIMEOUT = 600
+TIMEOUT = 1800
 MAX_ATTEMPTS = 2
 MAX_GLB = 90_000_000
 TEXTURES = "textures"
@@ -164,14 +164,20 @@ def _convert(job: Job, repo, prev: dict | None, made: Path, work: Path, blender,
         args.append("--images-only")
     if prev and prev.get("camera"):
         args += ["--camera", _camera_file(work, prev["camera"])]
-    _blender(blender, source / job.path, made, *args, timeout=timeout)
-    meta = json.loads((made / "meta.json").read_text(encoding="utf-8"))
-    missing = [resolve(job.path, d["ref"]) for d in meta["deps"] if not d["found"]]
-    missing = [m for m in missing if m and blob_at(repo, job.commit, m)]
-    if missing:  # textures/ 밖에 있는 그림이나 연결된 blend: 꺼내서 한 번 더
-        extract(repo, job.commit, job.path, source, missing)
-        _blender(blender, source / job.path, made, *args, timeout=timeout)
+    fetched, stop = set(), ["--stop-if-missing"]
+    while True:
+        _blender(blender, source / job.path, made, *args, *stop, timeout=timeout)
         meta = json.loads((made / "meta.json").read_text(encoding="utf-8"))
+        if "images" in meta:
+            break
+        # textures/ 밖의 그림이나 연결된 blend를 꺼낸다. 연결된 blend가 쓰는 파일은 그것을 꺼낸 뒤에야 보인다
+        missing = {resolve(job.path, d["ref"]) for d in meta["deps"] if not d["found"]} - fetched
+        missing = {m for m in missing if m and blob_at(repo, job.commit, m)}
+        if missing:
+            extract(repo, job.commit, job.path, source, sorted(missing))
+            fetched |= missing
+        else:  # 저장소에도 없는 파일은 빼고 변환한다
+            stop = []
     meta["deps"] = [{"ref": d["ref"], "sha": ref_sha(repo, job.commit, job.path, d["ref"])} for d in meta["deps"]]
     meta["glb_note"] = None
     glb = made / "model.glb"

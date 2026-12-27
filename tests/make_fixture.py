@@ -92,4 +92,56 @@ room(dome=True); save("dome.blend")
 room(tower=True); save("tower.blend")
 room(tower=True, far=True); save("wide.blend")
 room(scale=3); save("big.blend")
+
+
+def shared():
+    """같은 모양을 함께 쓰는 상자들. 둘은 똑같이, 하나는 다르게 모서리를 깎고, 하나는 물체에 다른 재질을 준다."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    first = box("상자", (1, 1, 1), (0, 0, 0.5), material("흰색", (0.8, 0.8, 0.8)))
+    copies = [bpy.data.objects.new(name, first.data) for name in ("같은 상자", "깎은 상자", "빨간 상자", "똑같이 깎은 상자", "더 깎은 상자")]
+    for x, o in enumerate(copies, 1):
+        o.location = (2 * x, 0, 0.5)
+        bpy.context.scene.collection.objects.link(o)
+    for i, width in ((1, 0.1), (3, 0.1), (4, 0.2)):
+        copies[i].modifiers.new("모깎기", "BEVEL").width = width
+    copies[2].material_slots[0].link = "OBJECT"
+    copies[2].material_slots[0].material = material("빨강", (0.9, 0.01, 0.01))
+
+
+def linked():
+    """다른 폴더의 blend에 있는 물체를 불러 쓰고, 그 blend는 자기 옆의 그림을 쓴다."""
+    folder = os.path.join(out, "linked", "부품")
+    os.makedirs(folder)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    image = bpy.data.images.new("tile", 8, 8)
+    image.filepath_raw, image.file_format = os.path.join(folder, "t.png"), "PNG"
+    image.save()
+    box("부품", (1, 1, 1), (0, 0, 0.5), material("타일", (0.5, 0.5, 0.5), image=image))
+    save("linked/부품/part.blend")
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    with bpy.data.libraries.load(os.path.join(folder, "part.blend"), link=True) as (there, here):
+        here.objects = there.objects
+    bpy.context.scene.collection.objects.link(here.objects[0])
+    box("받침", (3, 3, 0.1), (0, 0, -0.05), material("흰색", (0.8, 0.8, 0.8)))
+    save("linked/main.blend")
+
+
+linked()
+def uvs():
+    """UV가 둘인 상자 둘. 하나만 재질이 둘째 UV를 이름으로 부른다."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    image = bpy.data.images.new("무늬", 8, 8)
+    image.pack()
+    for x, name in ((0, "하나만"), (2, "둘 다")):
+        o = box(name, (1, 1, 1), (x, 0, 0.5), material(name, (0.5, 0.5, 0.5), image=image))
+        o.data.uv_layers.new(name="둘째")
+        if name == "둘 다":
+            tree = o.data.materials[0].node_tree
+            node = tree.nodes.new("ShaderNodeUVMap")
+            node.uv_map = "둘째"
+            tree.links.new(node.outputs[0], next(n for n in tree.nodes if n.type == "TEX_IMAGE").inputs[0])
+
+
+uvs(); save("uvs.blend")
+shared(); save("shared.blend")
 bpy.ops.wm.read_factory_settings(use_empty=True); save("empty.blend")
