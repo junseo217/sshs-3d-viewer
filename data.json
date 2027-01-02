@@ -1,0 +1,1077 @@
+{
+ "updated": "2027-01-02T00:23:07Z",
+ "registry_error": null,
+ "done": 0,
+ "total": 11,
+ "buildings": [
+  {
+   "name": "예지관",
+   "floors": [
+    {
+     "name": "전체",
+     "items": [
+      {
+       "id": "예지관/전체/전체 구조",
+       "name": "전체 구조",
+       "status": "진행중",
+       "missing": false,
+       "variants": [
+        {
+         "branch": "main",
+         "merged": true,
+         "uploadable": true,
+         "path": "blender/예지관/전체 구조.blend",
+         "size_mb": 9.5,
+         "key": "5fccf75c6f04602d7ca8f828e42b6b02884459e1",
+         "rev": "2026-12-26T17:40:08Z",
+         "images": [
+          "iso"
+         ],
+         "glb": true,
+         "glb_note": null,
+         "kind": "건물",
+         "camera": {
+          "location": [
+           -21.134428024291992,
+           -106.98704528808594,
+           59.342586517333984
+          ],
+          "rotation": [
+           1.101548433303833,
+           6.173082311988765e-08,
+           -0.5317239761352539
+          ],
+          "lens": 50.0,
+          "cut_z": null,
+          "bounds": [
+           [
+            -0.05000000074505806,
+            -13.049999237060547,
+            -7.400000095367432
+           ],
+           [
+            92.75,
+            12.880000114440918,
+            13.789999961853027
+           ]
+          ]
+         },
+         "stats": {
+          "objects": 479,
+          "triangles": 236379,
+          "size_m": [
+           92.8,
+           25.93,
+           21.19
+          ]
+         },
+         "missing_textures": [],
+         "error": null,
+         "pending": false,
+         "from_previous": false,
+         "history": [
+          {
+           "blob": "5fccf75c6f04602d7ca8f828e42b6b02884459e1",
+           "date": "2026-12-02",
+           "subject": "tool 추가",
+           "image": "assets/5fccf75c6f04602d7ca8f828e42b6b02884459e1/iso.webp?v=2026-12-26T17:40:08Z",
+           "prev_image": null
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "5F",
+     "items": []
+    },
+    {
+     "name": "4F",
+     "items": []
+    },
+    {
+     "name": "3F",
+     "items": []
+    },
+    {
+     "name": "2F",
+     "items": [
+      {
+       "id": "예지관/2F/지구과학 강의실1",
+       "name": "지구과학 강의실1",
+       "status": "진행중",
+       "missing": false,
+       "variants": [
+        {
+         "branch": "main",
+         "merged": true,
+         "uploadable": true,
+         "path": "blender/예지관/강의실/지구과학 강의실1.blend",
+         "size_mb": 4.1,
+         "key": "3422434cffa8b0af804d6eb52547a357539b9ff6",
+         "rev": "2026-12-26T17:34:15Z",
+         "images": [
+          "top",
+          "cam"
+         ],
+         "glb": true,
+         "glb_note": null,
+         "kind": "공간",
+         "camera": {
+          "location": [
+           -5.934162616729736,
+           -10.688627243041992,
+           16.1007080078125
+          ],
+          "rotation": [
+           0.6502246260643005,
+           -2.4210073945596378e-08,
+           -0.5404194593429565
+          ],
+          "lens": 50.0,
+          "cut_z": 2.301499992609024,
+          "bounds": [
+           [
+            -3.494999885559082,
+            -4.295000076293945,
+            -0.13600000739097595
+           ],
+           [
+            3.494999885559082,
+            4.295000076293945,
+            2.925999879837036
+           ]
+          ]
+         },
+         "stats": {
+          "objects": 2101,
+          "triangles": 3086954,
+          "size_m": [
+           6.99,
+           8.59,
+           3.06
+          ]
+         },
+         "missing_textures": [],
+         "error": null,
+         "pending": false,
+         "from_previous": false,
+         "history": [
+          {
+           "blob": "3422434cffa8b0af804d6eb52547a357539b9ff6",
+           "date": "2026-12-02",
+           "subject": "tool 추가",
+           "image": "assets/3422434cffa8b0af804d6eb52547a357539b9ff6/top.webp?v=2026-12-26T17:34:15Z",
+           "prev_image": "assets/5cbac83a5ff7e192dbc81d5a7ede02ce1711df9f/top.webp?v=2026-12-26T17:32:42Z"
+          },
+          {
+           "blob": "5cbac83a5ff7e192dbc81d5a7ede02ce1711df9f",
+           "date": "2026-11-25",
+           "subject": "지구과학 강의실 모델링",
+           "image": "assets/5cbac83a5ff7e192dbc81d5a7ede02ce1711df9f/top.webp?v=2026-12-26T17:32:42Z",
+           "prev_image": null
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "예지관/2F/지구과학 강의실2",
+       "name": "지구과학 강의실2",
+       "status": "진행중",
+       "missing": false,
+       "variants": [
+        {
+         "branch": "main",
+         "merged": true,
+         "uploadable": true,
+         "path": "blender/예지관/강의실/지구과학 강의실2.blend",
+         "size_mb": 8.5,
+         "key": "4b8485995772939fcebc8e6a66f72cc63445e1f0",
+         "rev": "2026-12-26T17:36:19Z",
+         "images": [
+          "top",
+          "cam"
+         ],
+         "glb": true,
+         "glb_note": null,
+         "kind": "공간",
+         "camera": {
+          "location": [
+           -6.1023054122924805,
+           -10.903364181518555,
+           16.356821060180664
+          ],
+          "rotation": [
+           0.6502246260643005,
+           -2.4210073945596378e-08,
+           -0.5404194593429565
+          ],
+          "lens": 50.0,
+          "cut_z": 2.223999947309494,
+          "bounds": [
+           [
+            -3.7834999561309814,
+            -4.300000190734863,
+            -0.1599999964237213
+           ],
+           [
+            3.7799999713897705,
+            4.306000232696533,
+            2.819999933242798
+           ]
+          ]
+         },
+         "stats": {
+          "objects": 2035,
+          "triangles": 3187588,
+          "size_m": [
+           7.56,
+           8.61,
+           2.98
+          ]
+         },
+         "missing_textures": [],
+         "error": null,
+         "pending": false,
+         "from_previous": false,
+         "history": [
+          {
+           "blob": "4b8485995772939fcebc8e6a66f72cc63445e1f0",
+           "date": "2026-12-02",
+           "subject": "tool 추가",
+           "image": "assets/4b8485995772939fcebc8e6a66f72cc63445e1f0/top.webp?v=2026-12-26T17:36:19Z",
+           "prev_image": "assets/b250c44e8420062f2a54ce9d4078887df5623eae/top.webp?v=2026-12-26T17:35:45Z"
+          },
+          {
+           "blob": "b250c44e8420062f2a54ce9d4078887df5623eae",
+           "date": "2026-11-25",
+           "subject": "지구과학 강의실 모델링",
+           "image": "assets/b250c44e8420062f2a54ce9d4078887df5623eae/top.webp?v=2026-12-26T17:35:45Z",
+           "prev_image": null
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "예지관/2F/복도",
+       "name": "복도",
+       "status": "진행중",
+       "missing": false,
+       "variants": [
+        {
+         "branch": "main",
+         "merged": true,
+         "uploadable": true,
+         "path": "blender/예지관/복도/예지관 2층 복도.blend",
+         "size_mb": 2.1,
+         "key": "968d45a96ba033d06292c577662375bd9bbef06d",
+         "rev": "2026-12-26T17:38:48Z",
+         "images": [
+          "top",
+          "cam"
+         ],
+         "glb": true,
+         "glb_note": null,
+         "kind": "공간",
+         "camera": {
+          "location": [
+           20.397716522216797,
+           -39.73741912841797,
+           71.34127807617188
+          ],
+          "rotation": [
+           0.5491107106208801,
+           1.6013506964895896e-08,
+           -0.19739557802677155
+          ],
+          "lens": 50.0,
+          "cut_z": -1.271000118255615,
+          "bounds": [
+           [
+            -0.05000000074505806,
+            -0.10000000149011612,
+            -3.8010001182556152
+           ],
+           [
+            59.07500076293945,
+            12.110000610351562,
+            0.7723606824874878
+           ]
+          ]
+         },
+         "stats": {
+          "objects": 311,
+          "triangles": 145407,
+          "size_m": [
+           59.12,
+           12.21,
+           4.57
+          ]
+         },
+         "missing_textures": [],
+         "error": null,
+         "pending": false,
+         "from_previous": false,
+         "history": [
+          {
+           "blob": "968d45a96ba033d06292c577662375bd9bbef06d",
+           "date": "2026-12-02",
+           "subject": "tool 추가",
+           "image": "assets/968d45a96ba033d06292c577662375bd9bbef06d/top.webp?v=2026-12-26T17:38:48Z",
+           "prev_image": "assets/e65511bb1b00a2837967bf64d52a50b6a1675af4/top.webp?v=2026-12-26T17:37:34Z"
+          },
+          {
+           "blob": "e65511bb1b00a2837967bf64d52a50b6a1675af4",
+           "date": "2026-11-25",
+           "subject": "지구과학 강의실 모델링",
+           "image": "assets/e65511bb1b00a2837967bf64d52a50b6a1675af4/top.webp?v=2026-12-26T17:37:34Z",
+           "prev_image": null
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "예지관/2F/복도 (사진측량)",
+       "name": "복도 (사진측량)",
+       "status": "진행중",
+       "missing": false,
+       "variants": [
+        {
+         "branch": "main",
+         "merged": true,
+         "uploadable": true,
+         "path": "blender/예지관/복도/예지관 2층 복도 · 사진측량.blend",
+         "size_mb": 23.7,
+         "key": "9d8a96ae21df8a9a9c0792c4faa37911eed4e3ce",
+         "rev": "2026-12-26T17:37:22Z",
+         "images": [
+          "top"
+         ],
+         "glb": true,
+         "glb_note": null,
+         "kind": "공간",
+         "camera": {
+          "location": [
+           -5.400566577911377,
+           -13.909642219543457,
+           23.042322158813477
+          ],
+          "rotation": [
+           0.5491107106208801,
+           1.6013506964895896e-08,
+           -0.19739557802677155
+          ],
+          "lens": 50.0,
+          "cut_z": 1.5836686611175539,
+          "bounds": [
+           [
+            -11.429931640625,
+            -1.8795729875564575,
+            -1.5422890186309814
+           ],
+           [
+            6.149086952209473,
+            2.0578269958496094,
+            2.3651580810546875
+           ]
+          ]
+         },
+         "stats": {
+          "objects": 1,
+          "triangles": 529006,
+          "size_m": [
+           17.58,
+           3.94,
+           3.91
+          ]
+         },
+         "missing_textures": [],
+         "error": null,
+         "pending": false,
+         "from_previous": false,
+         "history": [
+          {
+           "blob": "9d8a96ae21df8a9a9c0792c4faa37911eed4e3ce",
+           "date": "2026-12-02",
+           "subject": "tool 추가",
+           "image": "assets/9d8a96ae21df8a9a9c0792c4faa37911eed4e3ce/top.webp?v=2026-12-26T17:37:22Z",
+           "prev_image": null
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "1F",
+     "items": []
+    }
+   ]
+  },
+  {
+   "name": "의행관",
+   "floors": [
+    {
+     "name": "5F",
+     "items": []
+    },
+    {
+     "name": "4F",
+     "items": []
+    },
+    {
+     "name": "3F",
+     "items": [
+      {
+       "id": "의행관/3F/3층",
+       "name": "3층",
+       "status": "진행중",
+       "missing": false,
+       "variants": [
+        {
+         "branch": "metaverse-uihaeng",
+         "merged": false,
+         "uploadable": true,
+         "path": "메타버스/blender/의행관 3층.blend",
+         "size_mb": 2.5,
+         "key": "3078f6540753d66655909cc17a497f328c99eb3b",
+         "rev": "2026-12-26T17:42:08Z",
+         "images": [
+          "top"
+         ],
+         "glb": true,
+         "glb_note": null,
+         "kind": "공간",
+         "camera": {
+          "location": [
+           -48.22459411621094,
+           -44.429405212402344,
+           84.69813537597656
+          ],
+          "rotation": [
+           0.6502246260643005,
+           -2.4210073945596378e-08,
+           -0.5404194593429565
+          ],
+          "lens": 50.0,
+          "cut_z": 2.0125,
+          "bounds": [
+           [
+            -43.83000183105469,
+            -5.099999904632568,
+            0.0
+           ],
+           [
+            19.100000381469727,
+            37.54999923706055,
+            3.2899999618530273
+           ]
+          ]
+         },
+         "stats": {
+          "objects": 4,
+          "triangles": 4090,
+          "size_m": [
+           62.93,
+           42.65,
+           3.29
+          ]
+         },
+         "missing_textures": [],
+         "error": null,
+         "pending": false,
+         "from_previous": false,
+         "history": [
+          {
+           "blob": "3078f6540753d66655909cc17a497f328c99eb3b",
+           "date": "2026-12-24",
+           "subject": "메타버스 추가: 의행관 2층 서쪽, 3층 단순화 모델",
+           "image": "assets/3078f6540753d66655909cc17a497f328c99eb3b/top.webp?v=2026-12-26T17:42:08Z",
+           "prev_image": null
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "2F",
+     "items": [
+      {
+       "id": "의행관/2F/2층 서쪽",
+       "name": "2층 서쪽",
+       "status": "진행중",
+       "missing": false,
+       "variants": [
+        {
+         "branch": "metaverse-uihaeng",
+         "merged": false,
+         "uploadable": true,
+         "path": "메타버스/blender/의행관 2층 서쪽.blend",
+         "size_mb": 0.7,
+         "key": "09774033c9e12f9f6f41d117a9c059b43da7c0a3",
+         "rev": "2026-12-26T17:41:56Z",
+         "images": [
+          "top"
+         ],
+         "glb": true,
+         "glb_note": null,
+         "kind": "공간",
+         "camera": {
+          "location": [
+           -3.746976137161255,
+           -18.515247344970703,
+           29.621267318725586
+          ],
+          "rotation": [
+           0.5491107106208801,
+           1.6013506964895896e-08,
+           -0.19739557802677155
+          ],
+          "lens": 50.0,
+          "cut_z": 2.0475,
+          "bounds": [
+           [
+            -11.5,
+            -3.680000066757202,
+            0.0
+           ],
+           [
+            10.850000381469727,
+            2.0999999046325684,
+            2.5
+           ]
+          ]
+         },
+         "stats": {
+          "objects": 2,
+          "triangles": 336,
+          "size_m": [
+           22.35,
+           5.78,
+           2.5
+          ]
+         },
+         "missing_textures": [],
+         "error": null,
+         "pending": false,
+         "from_previous": false,
+         "history": [
+          {
+           "blob": "09774033c9e12f9f6f41d117a9c059b43da7c0a3",
+           "date": "2026-12-24",
+           "subject": "메타버스 추가: 의행관 2층 서쪽, 3층 단순화 모델",
+           "image": "assets/09774033c9e12f9f6f41d117a9c059b43da7c0a3/top.webp?v=2026-12-26T17:41:56Z",
+           "prev_image": null
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "창의인재관",
+   "floors": [
+    {
+     "name": "3F",
+     "items": [
+      {
+       "id": "창의인재관/3F/복도",
+       "name": "복도",
+       "status": "진행중",
+       "missing": false,
+       "variants": [
+        {
+         "branch": "main",
+         "merged": true,
+         "uploadable": true,
+         "path": "blender/창의인재관/복도/창의인재관 3층 복도.blend",
+         "size_mb": 0.3,
+         "key": "be8cd642c8b68195d646154ccb38c9d5b80ed3e5",
+         "rev": "2026-12-26T17:40:41Z",
+         "images": [
+          "top",
+          "cam"
+         ],
+         "glb": true,
+         "glb_note": null,
+         "kind": "공간",
+         "camera": {
+          "location": [
+           -4.084806442260742,
+           -54.58773422241211,
+           91.51039123535156
+          ],
+          "rotation": [
+           0.6502246260643005,
+           -2.4210073945596378e-08,
+           -0.5404194593429565
+          ],
+          "lens": 50.0,
+          "cut_z": 2.2511363506317146,
+          "bounds": [
+           [
+            -0.20000000298023224,
+            -9.199999809265137,
+            -3.736363649368286
+           ],
+           [
+            71.33999633789062,
+            31.34197235107422,
+            5.050000190734863
+           ]
+          ]
+         },
+         "stats": {
+          "objects": 363,
+          "triangles": 9672,
+          "size_m": [
+           71.54,
+           40.54,
+           8.79
+          ]
+         },
+         "missing_textures": [],
+         "error": null,
+         "pending": false,
+         "from_previous": false,
+         "history": [
+          {
+           "blob": "be8cd642c8b68195d646154ccb38c9d5b80ed3e5",
+           "date": "2026-12-02",
+           "subject": "tool 추가",
+           "image": "assets/be8cd642c8b68195d646154ccb38c9d5b80ed3e5/top.webp?v=2026-12-26T17:40:41Z",
+           "prev_image": null
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "융합인재관",
+   "floors": []
+  },
+  {
+   "name": "우암관",
+   "floors": []
+  }
+ ],
+ "objects": [
+  {
+   "id": "객체/강의실 의자",
+   "name": "강의실 의자",
+   "status": "진행중",
+   "missing": false,
+   "variants": [
+    {
+     "branch": "main",
+     "merged": true,
+     "uploadable": true,
+     "path": "blender/예지관/객체/강의실 의자.blend",
+     "size_mb": 3.4,
+     "key": "8288c016e0607ce0705399db7e6352db71906064",
+     "rev": "2026-12-26T17:36:54Z",
+     "images": [
+      "iso"
+     ],
+     "glb": true,
+     "glb_note": null,
+     "kind": "객체",
+     "camera": {
+      "location": [
+       -0.8919835686683655,
+       -1.5505263805389404,
+       1.3109952211380005
+      ],
+      "rotation": [
+       1.101548433303833,
+       6.173082311988765e-08,
+       -0.5317239761352539
+      ],
+      "lens": 50.0,
+      "cut_z": null,
+      "bounds": [
+       [
+        -0.22646279633045197,
+        -0.23250000178813934,
+        0.0
+       ],
+       [
+        0.22646299004554749,
+        0.32075852155685425,
+        0.8447214961051941
+       ]
+      ]
+     },
+     "stats": {
+      "objects": 39,
+      "triangles": 149486,
+      "size_m": [
+       0.45,
+       0.55,
+       0.84
+      ]
+     },
+     "missing_textures": [],
+     "error": null,
+     "pending": false,
+     "from_previous": false,
+     "history": [
+      {
+       "blob": "8288c016e0607ce0705399db7e6352db71906064",
+       "date": "2026-11-24",
+       "subject": "강의실 의자 Blender 모델 추가",
+       "image": "assets/8288c016e0607ce0705399db7e6352db71906064/iso.webp?v=2026-12-26T17:36:54Z",
+       "prev_image": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "객체/강의실 책상",
+   "name": "강의실 책상",
+   "status": "진행중",
+   "missing": false,
+   "variants": [
+    {
+     "branch": "main",
+     "merged": true,
+     "uploadable": true,
+     "path": "blender/예지관/객체/강의실 책상.blend",
+     "size_mb": 0.2,
+     "key": "e6e50d70880ecfac7b7f7f0af329cbdc264618a3",
+     "rev": "2026-12-26T17:37:04Z",
+     "images": [
+      "iso"
+     ],
+     "glb": true,
+     "glb_note": null,
+     "kind": "객체",
+     "camera": {
+      "location": [
+       -0.848737359046936,
+       -1.4621371030807495,
+       1.1806585788726807
+      ],
+      "rotation": [
+       1.101548433303833,
+       6.173082311988765e-08,
+       -0.5317239761352539
+      ],
+      "lens": 50.0,
+      "cut_z": null,
+      "bounds": [
+       [
+        -0.32499998807907104,
+        -0.2290000021457672,
+        0.0
+       ],
+       [
+        0.32499998807907104,
+        0.23499999940395355,
+        0.740024983882904
+       ]
+      ]
+     },
+     "stats": {
+      "objects": 51,
+      "triangles": 16474,
+      "size_m": [
+       0.65,
+       0.46,
+       0.74
+      ]
+     },
+     "missing_textures": [],
+     "error": null,
+     "pending": false,
+     "from_previous": false,
+     "history": [
+      {
+       "blob": "e6e50d70880ecfac7b7f7f0af329cbdc264618a3",
+       "date": "2026-11-25",
+       "subject": "지구과학 강의실 모델링",
+       "image": "assets/e6e50d70880ecfac7b7f7f0af329cbdc264618a3/iso.webp?v=2026-12-26T17:37:04Z",
+       "prev_image": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "객체/식당 의자",
+   "name": "식당 의자",
+   "status": "진행중",
+   "missing": false,
+   "variants": [
+    {
+     "branch": "main",
+     "merged": true,
+     "uploadable": true,
+     "path": "blender/예지관/객체/식당 의자.blend",
+     "size_mb": 0.3,
+     "key": "1fb8d2e5b0f6876d5e45978c2713a10f5ed4421f",
+     "rev": "2026-12-26T17:37:13Z",
+     "images": [
+      "iso"
+     ],
+     "glb": true,
+     "glb_note": null,
+     "kind": "객체",
+     "camera": {
+      "location": [
+       -0.893549919128418,
+       -1.561136245727539,
+       1.3048256635665894
+      ],
+      "rotation": [
+       1.101548433303833,
+       6.173082311988765e-08,
+       -0.5317239761352539
+      ],
+      "lens": 50.0,
+      "cut_z": null,
+      "bounds": [
+       [
+        -0.24356336891651154,
+        -0.2418903112411499,
+        0.0
+       ],
+       [
+        0.24356336891651154,
+        0.29354327917099,
+        0.839543342590332
+       ]
+      ]
+     },
+     "stats": {
+      "objects": 16,
+      "triangles": 22280,
+      "size_m": [
+       0.49,
+       0.54,
+       0.84
+      ]
+     },
+     "missing_textures": [],
+     "error": null,
+     "pending": false,
+     "from_previous": false,
+     "history": [
+      {
+       "blob": "1fb8d2e5b0f6876d5e45978c2713a10f5ed4421f",
+       "date": "2026-11-24",
+       "subject": "식당 의자 모델과 참고 사진 추가 및 README 정리",
+       "image": "assets/1fb8d2e5b0f6876d5e45978c2713a10f5ed4421f/iso.webp?v=2026-12-26T17:37:13Z",
+       "prev_image": null
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "unsorted": [],
+ "events": [
+  {
+   "date": "2026-12-24",
+   "subject": "메타버스 추가: 의행관 2층 서쪽, 3층 단순화 모델",
+   "branch": "metaverse-uihaeng",
+   "action": "추가",
+   "name": "2층 서쪽",
+   "item_id": "의행관/2F/2층 서쪽",
+   "image": "assets/09774033c9e12f9f6f41d117a9c059b43da7c0a3/top.webp?v=2026-12-26T17:41:56Z",
+   "prev_image": null
+  },
+  {
+   "date": "2026-12-24",
+   "subject": "메타버스 추가: 의행관 2층 서쪽, 3층 단순화 모델",
+   "branch": "metaverse-uihaeng",
+   "action": "추가",
+   "name": "3층",
+   "item_id": "의행관/3F/3층",
+   "image": "assets/3078f6540753d66655909cc17a497f328c99eb3b/top.webp?v=2026-12-26T17:42:08Z",
+   "prev_image": null
+  },
+  {
+   "date": "2026-12-02",
+   "subject": "tool 추가",
+   "branch": "main",
+   "action": "수정",
+   "name": "지구과학 강의실1",
+   "item_id": "예지관/2F/지구과학 강의실1",
+   "image": "assets/3422434cffa8b0af804d6eb52547a357539b9ff6/top.webp?v=2026-12-26T17:34:15Z",
+   "prev_image": "assets/5cbac83a5ff7e192dbc81d5a7ede02ce1711df9f/top.webp?v=2026-12-26T17:32:42Z"
+  },
+  {
+   "date": "2026-12-02",
+   "subject": "tool 추가",
+   "branch": "main",
+   "action": "수정",
+   "name": "지구과학 강의실2",
+   "item_id": "예지관/2F/지구과학 강의실2",
+   "image": "assets/4b8485995772939fcebc8e6a66f72cc63445e1f0/top.webp?v=2026-12-26T17:36:19Z",
+   "prev_image": "assets/b250c44e8420062f2a54ce9d4078887df5623eae/top.webp?v=2026-12-26T17:35:45Z"
+  },
+  {
+   "date": "2026-12-02",
+   "subject": "tool 추가",
+   "branch": "main",
+   "action": "추가",
+   "name": "복도 (사진측량)",
+   "item_id": "예지관/2F/복도 (사진측량)",
+   "image": "assets/9d8a96ae21df8a9a9c0792c4faa37911eed4e3ce/top.webp?v=2026-12-26T17:37:22Z",
+   "prev_image": null
+  },
+  {
+   "date": "2026-12-02",
+   "subject": "tool 추가",
+   "branch": "main",
+   "action": "수정",
+   "name": "복도",
+   "item_id": "예지관/2F/복도",
+   "image": "assets/968d45a96ba033d06292c577662375bd9bbef06d/top.webp?v=2026-12-26T17:38:48Z",
+   "prev_image": "assets/e65511bb1b00a2837967bf64d52a50b6a1675af4/top.webp?v=2026-12-26T17:37:34Z"
+  },
+  {
+   "date": "2026-12-02",
+   "subject": "tool 추가",
+   "branch": "main",
+   "action": "추가",
+   "name": "전체 구조",
+   "item_id": "예지관/전체/전체 구조",
+   "image": "assets/5fccf75c6f04602d7ca8f828e42b6b02884459e1/iso.webp?v=2026-12-26T17:40:08Z",
+   "prev_image": null
+  },
+  {
+   "date": "2026-12-02",
+   "subject": "tool 추가",
+   "branch": "main",
+   "action": "추가",
+   "name": "복도",
+   "item_id": "창의인재관/3F/복도",
+   "image": "assets/be8cd642c8b68195d646154ccb38c9d5b80ed3e5/top.webp?v=2026-12-26T17:40:41Z",
+   "prev_image": null
+  },
+  {
+   "date": "2026-11-25",
+   "subject": "지구과학 강의실 모델링",
+   "branch": "main",
+   "action": "추가",
+   "name": "지구과학 강의실1",
+   "item_id": "예지관/2F/지구과학 강의실1",
+   "image": "assets/5cbac83a5ff7e192dbc81d5a7ede02ce1711df9f/top.webp?v=2026-12-26T17:32:42Z",
+   "prev_image": null
+  },
+  {
+   "date": "2026-11-25",
+   "subject": "지구과학 강의실 모델링",
+   "branch": "main",
+   "action": "추가",
+   "name": "지구과학 강의실2",
+   "item_id": "예지관/2F/지구과학 강의실2",
+   "image": "assets/b250c44e8420062f2a54ce9d4078887df5623eae/top.webp?v=2026-12-26T17:35:45Z",
+   "prev_image": null
+  },
+  {
+   "date": "2026-11-25",
+   "subject": "지구과학 강의실 모델링",
+   "branch": "main",
+   "action": "추가",
+   "name": "강의실 책상",
+   "item_id": "객체/강의실 책상",
+   "image": "assets/e6e50d70880ecfac7b7f7f0af329cbdc264618a3/iso.webp?v=2026-12-26T17:37:04Z",
+   "prev_image": null
+  },
+  {
+   "date": "2026-11-25",
+   "subject": "지구과학 강의실 모델링",
+   "branch": "main",
+   "action": "추가",
+   "name": "복도",
+   "item_id": "예지관/2F/복도",
+   "image": "assets/e65511bb1b00a2837967bf64d52a50b6a1675af4/top.webp?v=2026-12-26T17:37:34Z",
+   "prev_image": null
+  },
+  {
+   "date": "2026-11-24",
+   "subject": "식당 의자 모델과 참고 사진 추가 및 README 정리",
+   "branch": "main",
+   "action": "추가",
+   "name": "식당 의자",
+   "item_id": "객체/식당 의자",
+   "image": "assets/1fb8d2e5b0f6876d5e45978c2713a10f5ed4421f/iso.webp?v=2026-12-26T17:37:13Z",
+   "prev_image": null
+  },
+  {
+   "date": "2026-11-24",
+   "subject": "강의실 의자 Blender 모델 추가",
+   "branch": "main",
+   "action": "추가",
+   "name": "강의실 의자",
+   "item_id": "객체/강의실 의자",
+   "image": "assets/8288c016e0607ce0705399db7e6352db71906064/iso.webp?v=2026-12-26T17:36:54Z",
+   "prev_image": null
+  },
+  {
+   "date": "2026-11-24",
+   "subject": "폴더 구조 정리, 텍스처 상대 경로로 변경, 예전 버전 파일 삭제, 사진 추가",
+   "branch": "main",
+   "action": "삭제",
+   "name": "sshs_before_front",
+   "item_id": null,
+   "image": null,
+   "prev_image": null
+  },
+  {
+   "date": "2026-11-24",
+   "subject": "폴더 구조 정리, 텍스처 상대 경로로 변경, 예전 버전 파일 삭제, 사진 추가",
+   "branch": "main",
+   "action": "삭제",
+   "name": "sshs_before_recess",
+   "item_id": null,
+   "image": null,
+   "prev_image": null
+  },
+  {
+   "date": "2026-11-24",
+   "subject": "학교 모델링 초기 업로드 (blend 파일, 텍스처, 참고 사진)",
+   "branch": "main",
+   "action": "추가",
+   "name": "sshs_before_front",
+   "item_id": null,
+   "image": null,
+   "prev_image": null
+  },
+  {
+   "date": "2026-11-24",
+   "subject": "학교 모델링 초기 업로드 (blend 파일, 텍스처, 참고 사진)",
+   "branch": "main",
+   "action": "추가",
+   "name": "sshs_before_recess",
+   "item_id": null,
+   "image": null,
+   "prev_image": null
+  }
+ ],
+ "kinds": [
+  "강의실",
+  "객체",
+  "복도"
+ ],
+ "size_mb": 23.0
+}

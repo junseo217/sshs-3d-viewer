@@ -1,0 +1,80 @@
+{
+ "kind": "건물",
+ "deps": [
+  {
+   "ref": "//../../textures/brick.png",
+   "sha": "fb54b8fbe413bb17a846d6e6725eb78edb34dab1"
+  },
+  {
+   "ref": "//../../textures/ceiling_tile.png",
+   "sha": "9a7e5a89852c41ecd1b133ed438091859ec69624"
+  },
+  {
+   "ref": "//../../textures/gym_wood.png",
+   "sha": "4fc1eecb7eb8a367a995d1f49eb98f4d3f51209e"
+  },
+  {
+   "ref": "//../../textures/room_tile.png",
+   "sha": "780e64318aae2cf06dcb7f1a0337fec4f8ce4685"
+  },
+  {
+   "ref": "//../../textures/terrazzo_light.jpg",
+   "sha": "f9bfe938793847725e1c99a7d1ab3d9763dbce1b"
+  },
+  {
+   "ref": "//../../textures/wall_paint.png",
+   "sha": "2f2cb729de85c8cda8f0b5b94069a994ae4ec546"
+  },
+  {
+   "ref": "//복도/예지관 2층 복도.blend",
+   "sha": "968d45a96ba033d06292c577662375bd9bbef06d"
+  }
+ ],
+ "images": [
+  "iso"
+ ],
+ "glb": true,
+ "camera_reused": false,
+ "stats": {
+  "objects": 479,
+  "triangles": 236379,
+  "size_m": [
+   92.8,
+   25.93,
+   21.19
+  ]
+ },
+ "camera": {
+  "location": [
+   -21.134428024291992,
+   -106.98704528808594,
+   59.342586517333984
+  ],
+  "rotation": [
+   1.101548433303833,
+   6.173082311988765e-08,
+   -0.5317239761352539
+  ],
+  "lens": 50.0,
+  "cut_z": null,
+  "bounds": [
+   [
+    -0.05000000074505806,
+    -13.049999237060547,
+    -7.400000095367432
+   ],
+   [
+    92.75,
+    12.880000114440918,
+    13.789999961853027
+   ]
+  ]
+ },
+ "glb_note": null,
+ "before": false,
+ "size_mb": 9.5,
+ "error": null,
+ "attempts": 0,
+ "version": 1,
+ "converted_at": "2026-12-26T17:40:08Z"
+}
